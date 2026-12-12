@@ -24,6 +24,7 @@ type
     FShiftMarginEdit: TEdit;
     FBalloonsCheck: TCheckBox;
     FLoggingCheck: TCheckBox;
+    FUpdateCheck: TCheckBox;
     FLanguageCombo: TComboBox;
     FThemeCombo: TComboBox;
     procedure BuildControls;
@@ -84,6 +85,7 @@ resourcestring
   rsShiftMargin = 'Marge verschoven scherm (px)';
   rsBalloons = 'Balloon-meldingen tonen';
   rsLogging = 'Logbestand bijhouden';
+  rsCheckForUpdates = 'Dagelijks controleren op een nieuwe versie';
   rsLanguage = 'Taal';
   rsTheme = 'Thema';
   rsSystem = 'Systeem';
@@ -180,6 +182,8 @@ begin
   FBalloonsCheck := AddCheckBox(lTop, _(rsBalloons));
   Inc(lTop, cRowHeight - 6);
   FLoggingCheck := AddCheckBox(lTop, _(rsLogging));
+  Inc(lTop, cRowHeight - 6);
+  FUpdateCheck := AddCheckBox(lTop, _(rsCheckForUpdates));
   Inc(lTop, cRowHeight + 8);
 
   lOkButton := AddButton(cClientWidth - cMargin - 2 * cButtonWidth - 8, lTop, _(rsOk));
@@ -251,6 +255,7 @@ begin
   FThemeCombo.ItemIndex := Ord(UiThemeFromName(ASettings.Theme));
   FBalloonsCheck.Checked := ASettings.BalloonsEnabled;
   FLoggingCheck.Checked := ASettings.LoggingEnabled;
+  FUpdateCheck.Checked := ASettings.CheckForUpdates;
 end;
 
 procedure TSettingsForm.StoreTo(const ASettings: TAppSettings);
@@ -264,6 +269,7 @@ begin
   ASettings.Theme := cUiThemeNames[TUiTheme(FThemeCombo.ItemIndex)];
   ASettings.BalloonsEnabled := FBalloonsCheck.Checked;
   ASettings.LoggingEnabled := FLoggingCheck.Checked;
+  ASettings.CheckForUpdates := FUpdateCheck.Checked;
 end;
 
 function TSettingsForm.IsValueValid(const AEdit: TEdit; const AMin, AMax: Integer; const AName: string): Boolean;

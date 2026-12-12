@@ -16,12 +16,25 @@ uses
   Vcl.Menus,
   IconKeeper.Core.Engine,
   IconKeeper.Core.Log,
+  IconKeeper.Core.UpdateCheck,
   IconKeeper.Data.Layouts,
   IconKeeper.Data.Settings;
 
 type
   /// <summary>Verborgen hoofdformulier met tray-icoon.</summary>
   TTrayForm = class(TForm)
+  private
+    type
+      /// <summary>Geldig zolang het formulier leeft; een achtergrondthread levert zijn resultaat alleen af als dat zo is.</summary>
+      TCallbackGuard = class(TInterfacedObject)
+      private
+        FIsValid: Boolean;
+      public
+        /// <summary>Maakt een geldige guard.</summary>
+        constructor Create;
+        /// <summary>False zodra het formulier wordt afgebroken.</summary>
+        property IsValid: Boolean read FIsValid write FIsValid;
+      end;
   private
     FSettings: TAppSettings;
     FStore: TLayoutStore;
@@ -32,7 +45,18 @@ type
     FTaskbarCreatedMessage: Cardinal;
     FMenuKeys: TArray<string>;
     FIsSettingsOpen: Boolean;
+    FUpdateTimer: TTimer;
+    FUpdateGuard: TCallbackGuard;
+    FUpdateGuardRef: IInterface;
+    FIsUpdateCheckRunning: Boolean;
+    FAvailableRelease: TLatestRelease;
+    FIsUpdateBalloon: Boolean;
     procedure InitializeStorage;
+    procedure BuildUpdateTimer;
+    procedure StartUpdateCheck(const AIsInteractive: Boolean);
+    procedure FinishUpdateCheck(const AIsOk: Boolean; const ARelease: TLatestRelease; const AError: string; const AIsInteractive: Boolean);
+    procedure OpenReleasePage(const AUrl: string);
+    function GetTodayText: string;
     procedure BuildTrayIcon;
     procedure LoadTrayIconImage;
     function AddMenuItem(const AParent: TMenuItem; const ACaption: string; const AOnClick: TNotifyEvent): TMenuItem;
@@ -55,6 +79,10 @@ type
     procedure HandleSettings(Sender: TObject);
     procedure HandleAutostartToggle(Sender: TObject);
     procedure HandleOpenLog(Sender: TObject);
+    procedure HandleCheckForUpdates(Sender: TObject);
+    procedure HandleOpenNewVersion(Sender: TObject);
+    procedure HandleUpdateTimer(Sender: TObject);
+    procedure HandleBalloonClick(Sender: TObject);
     procedure HandleExit(Sender: TObject);
     procedure HandleEngineStatus(Sender: TObject);
     procedure HandleEngineNotify(Sender: TObject; const AKind: TNotifyKind; const ATitle, AText: string);
@@ -108,6 +136,11 @@ const
   scHintSeparator = sLineBreak;
   // WM_SETTINGCHANGE met deze lParam: de app-modus (licht/donker) van Windows is gewijzigd.
   scImmersiveColorSet = 'ImmersiveColorSet';
+  // Eerste versiecontrole een minuut na het starten (bij het aanmelden is het netwerk vaak nog niet klaar),
+  // daarna elk uur kijken of die van vandaag al gedaan is: de app draait vaak weken achter elkaar.
+  cFirstUpdateCheckMs = 60 * 1000;
+  cUpdateCheckIntervalMs = 60 * 60 * 1000;
+  scDateFormat = 'yyyy-mm-dd';
 
 resourcestring
   rsAppName = 'DesktopIconKeeper';
@@ -121,6 +154,16 @@ resourcestring
   rsMenuSettings = 'Instellingen...';
   rsMenuAutostart = 'Starten met Windows';
   rsMenuOpenLog = 'Logbestand openen';
+  rsMenuCheckForUpdates = 'Controleren op updates...';
+  rsMenuNewVersion = 'Nieuwe versie %s downloaden...';
+  rsUpdateAvailableTitle = 'Nieuwe versie beschikbaar';
+  rsUpdateAvailableBalloon = 'DesktopIconKeeper %s is beschikbaar (u hebt %s). Klik hier om de downloadpagina te openen.';
+  rsUpdateAvailableAsk = 'Versie %s van DesktopIconKeeper is beschikbaar (u hebt %s).';
+  rsUpdateOpenPage = 'De downloadpagina openen? Er wordt niets automatisch gedownload of geïnstalleerd.';
+  rsUpdateUpToDate = 'U hebt de nieuwste versie (%s).';
+  rsUpdateFailed = 'Controleren op een nieuwe versie is mislukt: %s';
+  rsLogUpdateFailed = 'Versiecontrole mislukt: %s';
+  rsLogUpdateResult = 'Versiecontrole: nieuwste %s, deze %s';
   rsMenuExit = 'Afsluiten';
   rsHintLastSave = 'Laatste save: %s';
   rsHintNoSave = 'Nog geen indeling opgeslagen';
@@ -140,11 +183,21 @@ resourcestring
   rsLogExplorerRestarted = 'TaskbarCreated ontvangen: tray-icoon opnieuw toegevoegd.';
   rsLogStopped = 'DesktopIconKeeper gestopt.';
 
+{ TTrayForm.TCallbackGuard }
+
+constructor TTrayForm.TCallbackGuard.Create;
+begin
+  inherited Create;
+  FIsValid := True;
+end;
+
 { TTrayForm }
 
 constructor TTrayForm.Create(AOwner: TComponent);
 begin
   inherited CreateNew(AOwner);
+  FUpdateGuard := TCallbackGuard.Create;
+  FUpdateGuardRef := FUpdateGuard;
   BorderStyle := bsNone;
   SetBounds(0, 0, 0, 0);
   FTaskbarCreatedMessage := RegisterWindowMessage(scTaskbarCreated);
@@ -159,10 +212,18 @@ begin
   // Venster nu aanmaken, anders komen WM_DISPLAYCHANGE en sessiemeldingen nergens aan.
   HandleNeeded;
   FEngine.Start;
+  BuildUpdateTimer;
 end;
 
 destructor TTrayForm.Destroy;
 begin
+  // Een versiecontrole die nog loopt, levert haar resultaat niet meer af.
+  FUpdateGuard.IsValid := False;
+  FUpdateGuardRef := nil;
+  if FUpdateTimer <> nil then
+  begin
+    FUpdateTimer.Enabled := False;
+  end;
   if FTrayIcon <> nil then
   begin
     FTrayIcon.Visible := False;
@@ -211,6 +272,7 @@ begin
   FTrayIcon := TTrayIcon.Create(Self);
   FTrayIcon.PopupMenu := FPopupMenu;
   FTrayIcon.OnDblClick := HandleTrayDblClick;
+  FTrayIcon.OnBalloonClick := HandleBalloonClick;
   FTrayIcon.Hint := _(rsAppName);
   LoadTrayIconImage;
   FTrayIcon.Visible := True;
@@ -386,6 +448,11 @@ var
 begin
   lItems := FPopupMenu.Items;
   lItems.Clear;
+  if FAvailableRelease.Version <> '' then
+  begin
+    AddMenuItem(lItems, Format(_(rsMenuNewVersion), [FAvailableRelease.Version]), HandleOpenNewVersion);
+    AddSeparator(lItems);
+  end;
   lItem := AddMenuItem(lItems, _(rsMenuSaveNow), HandleSaveNow);
   lItem.Default := True;
   lItem := AddMenuItem(lItems, _(rsMenuRestoreNow), HandleRestoreNow);
@@ -400,6 +467,8 @@ begin
   lItem := AddMenuItem(lItems, _(rsMenuAutostart), HandleAutostartToggle);
   lItem.Checked := TAutostart.IsEnabled;
   AddMenuItem(lItems, _(rsMenuOpenLog), HandleOpenLog);
+  lItem := AddMenuItem(lItems, _(rsMenuCheckForUpdates), HandleCheckForUpdates);
+  lItem.Enabled := not FIsUpdateCheckRunning;
   AddSeparator(lItems);
   AddMenuItem(lItems, _(rsMenuExit), HandleExit);
 end;
@@ -564,6 +633,141 @@ begin
   ShellExecute(0, scOpenVerb, PChar(FLog.FileName), nil, nil, SW_SHOWNORMAL);
 end;
 
+procedure TTrayForm.BuildUpdateTimer;
+begin
+  FUpdateTimer := TTimer.Create(Self);
+  FUpdateTimer.Interval := cFirstUpdateCheckMs;
+  FUpdateTimer.OnTimer := HandleUpdateTimer;
+  FUpdateTimer.Enabled := True;
+end;
+
+function TTrayForm.GetTodayText: string;
+begin
+  Result := FormatDateTime(scDateFormat, Date);
+end;
+
+procedure TTrayForm.HandleUpdateTimer(Sender: TObject);
+begin
+  FUpdateTimer.Interval := cUpdateCheckIntervalMs;
+  // Hooguit één geslaagde controle per dag; een mislukte wordt het volgende uur opnieuw geprobeerd.
+  if FSettings.CheckForUpdates and not SameStr(FSettings.LastUpdateCheck, GetTodayText) then
+  begin
+    StartUpdateCheck(False);
+  end;
+end;
+
+procedure TTrayForm.HandleCheckForUpdates(Sender: TObject);
+begin
+  StartUpdateCheck(True);
+end;
+
+procedure TTrayForm.StartUpdateCheck(const AIsInteractive: Boolean);
+var
+  lGuard: IInterface;
+  lGuardObject: TCallbackGuard;
+begin
+  if FIsUpdateCheckRunning then
+    exit;
+  FIsUpdateCheckRunning := True;
+  // De closures houden de guard levend (lGuard), ook als het formulier al weg is; IsValid wordt alleen op de
+  // hoofdthread gelezen en gezet.
+  lGuard := FUpdateGuardRef;
+  lGuardObject := FUpdateGuard;
+  TThread.CreateAnonymousThread(
+    procedure
+    var
+      lIsOk: Boolean;
+      lRelease: TLatestRelease;
+      lError: string;
+    begin
+      lIsOk := TUpdateCheck.FetchLatestRelease(lRelease, lError);
+      TThread.Queue(nil,
+        procedure
+        begin
+          if (lGuard <> nil) and lGuardObject.IsValid then
+          begin
+            FinishUpdateCheck(lIsOk, lRelease, lError, AIsInteractive);
+          end;
+        end);
+    end).Start;
+end;
+
+procedure TTrayForm.FinishUpdateCheck(const AIsOk: Boolean; const ARelease: TLatestRelease; const AError: string; const AIsInteractive: Boolean);
+var
+  lCurrent: string;
+begin
+  FIsUpdateCheckRunning := False;
+  if not AIsOk then
+  begin
+    FLog.Warning(_(rsLogUpdateFailed), [AError]);
+    if AIsInteractive then
+    begin
+      Application.MessageBox(PChar(Format(_(rsUpdateFailed), [AError])), PChar(_(rsAppName)), MB_OK or MB_ICONWARNING);
+    end;
+    exit;
+  end;
+  FSettings.LastUpdateCheck := GetTodayText;
+  lCurrent := TUpdateCheck.GetAppVersion;
+  FLog.Info(_(rsLogUpdateResult), [ARelease.Version, lCurrent]);
+  if (lCurrent <> '') and (TUpdateCheck.CompareVersions(ARelease.Version, lCurrent) <= 0) then
+  begin
+    FAvailableRelease := Default(TLatestRelease);
+    SaveSettings;
+    if AIsInteractive then
+    begin
+      Application.MessageBox(PChar(Format(_(rsUpdateUpToDate), [lCurrent])), PChar(_(rsAppName)), MB_OK or MB_ICONINFORMATION);
+    end;
+    exit;
+  end;
+  // Blijft in het menu staan zolang de app draait.
+  FAvailableRelease := ARelease;
+  if AIsInteractive then
+  begin
+    FSettings.AnnouncedVersion := ARelease.Version;
+    SaveSettings;
+    if Application.MessageBox(PChar(Format(_(rsUpdateAvailableAsk), [ARelease.Version, lCurrent]) + sLineBreak + sLineBreak
+      + _(rsUpdateOpenPage)), PChar(_(rsAppName)),
+      MB_YESNO or MB_ICONINFORMATION) = IDYES then
+    begin
+      OpenReleasePage(ARelease.PageUrl);
+    end;
+    exit;
+  end;
+  // Automatisch: elke nieuwe versie maar één keer melden, met een balloon in plaats van een dialoog.
+  if SameText(FSettings.AnnouncedVersion, ARelease.Version) then
+  begin
+    SaveSettings;
+    exit;
+  end;
+  FSettings.AnnouncedVersion := ARelease.Version;
+  SaveSettings;
+  HandleEngineNotify(Self, TNotifyKind.Info, _(rsUpdateAvailableTitle), Format(_(rsUpdateAvailableBalloon), [ARelease.Version, lCurrent]));
+  FIsUpdateBalloon := True;
+end;
+
+procedure TTrayForm.OpenReleasePage(const AUrl: string);
+begin
+  // Altijd een releasepagina van deze repository op github.com (TUpdateCheck.ParseLatestRelease).
+  ShellExecute(0, scOpenVerb, PChar(AUrl), nil, nil, SW_SHOWNORMAL);
+end;
+
+procedure TTrayForm.HandleOpenNewVersion(Sender: TObject);
+begin
+  if FAvailableRelease.PageUrl <> '' then
+  begin
+    OpenReleasePage(FAvailableRelease.PageUrl);
+  end;
+end;
+
+procedure TTrayForm.HandleBalloonClick(Sender: TObject);
+begin
+  if FIsUpdateBalloon and (FAvailableRelease.PageUrl <> '') then
+  begin
+    OpenReleasePage(FAvailableRelease.PageUrl);
+  end;
+  FIsUpdateBalloon := False;
+end;
+
 procedure TTrayForm.HandleExit(Sender: TObject);
 begin
   Close;
@@ -578,6 +782,8 @@ procedure TTrayForm.HandleEngineNotify(Sender: TObject; const AKind: TNotifyKind
 begin
   if not FSettings.BalloonsEnabled then
     exit;
+  // Een klik op deze balloon opent niets; alleen de melding van een nieuwe versie zet dit daarna weer aan.
+  FIsUpdateBalloon := False;
   FTrayIcon.BalloonTitle := ATitle;
   FTrayIcon.BalloonHint := AText;
   if AKind = TNotifyKind.Warning then

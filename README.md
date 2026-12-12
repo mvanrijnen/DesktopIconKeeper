@@ -27,6 +27,9 @@ configuration returns.
   off for a while.
 - **English or Dutch, light or dark:** follows the Windows language and app mode, or pick one in the
   settings.
+- **Tells you about new versions:** checks GitHub once a day and shows a notification when a newer
+  release exists. Nothing is downloaded or installed automatically, and the check can be turned off
+  ([details](docs/how-it-works.md#update-check)).
 - **Lightweight:** one exe, no .NET or other runtimes, no administrator rights needed. Data is stored
   as readable JSON in `%APPDATA%\DesktopIconKeeper`.
 

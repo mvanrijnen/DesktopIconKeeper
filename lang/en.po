@@ -53,6 +53,10 @@ msgstr "Exit"
 msgid "Annuleren"
 msgstr "Cancel"
 
+#: IconKeeper.Core.UpdateCheck
+msgid "antwoord te groot"
+msgstr "answer too large"
+
 #: IconKeeper.UI.TrayForm
 msgid "Automatisch bewaken"
 msgstr "Watch automatically"
@@ -93,13 +97,33 @@ msgstr "Configuration changed to: %s  [%s]"
 msgid "Controle-wachttijd na herstel (ms)"
 msgstr "Verify delay after a restore (ms)"
 
+#: IconKeeper.UI.TrayForm
+msgid "Controleren op een nieuwe versie is mislukt: %s"
+msgstr "Checking for a new version failed: %s"
+
+#: IconKeeper.UI.TrayForm
+msgid "Controleren op updates..."
+msgstr "Check for updates..."
+
+#: IconKeeper.UI.SettingsForm
+msgid "Dagelijks controleren op een nieuwe versie"
+msgstr "Check daily for a new version"
+
 #: IconKeeper.Core.DesktopShell
 msgid "De bureaublad-view van Explorer is niet gevonden."
 msgstr "The Explorer desktop view was not found."
 
 #: IconKeeper.UI.TrayForm
+msgid "De downloadpagina openen? Er wordt niets automatisch gedownload of geïnstalleerd."
+msgstr "Open the download page? Nothing is downloaded or installed automatically."
+
+#: IconKeeper.UI.TrayForm
 msgid "DesktopIconKeeper"
 msgstr "DesktopIconKeeper"
+
+#: IconKeeper.UI.TrayForm
+msgid "DesktopIconKeeper %s is beschikbaar (u hebt %s). Klik hier om de downloadpagina te openen."
+msgstr "DesktopIconKeeper %s is available (you have %s). Click here to open the download page."
 
 #: IconKeeper.UI.SettingsForm
 msgid "DesktopIconKeeper - Instellingen"
@@ -120,6 +144,10 @@ msgstr "Detection interval (ms)"
 #: IconKeeper.UI.SettingsForm
 msgid "Donker"
 msgstr "Dark"
+
+#: IconKeeper.Core.UpdateCheck
+msgid "doorverwezen naar een onbekende server"
+msgstr "redirected to an unknown server"
 
 #: IconKeeper.Core.Engine
 msgid "eerste snapshot"
@@ -160,6 +188,10 @@ msgstr "No layout for the exact configuration; using the one of a configuration 
 #: IconKeeper.Core.Engine
 msgid "Geen opgeslagen indeling voor deze configuratie; de huidige indeling wordt de basis."
 msgstr "No saved layout for this configuration; the current layout becomes the basis."
+
+#: IconKeeper.Core.UpdateCheck
+msgid "geen versie in het antwoord"
+msgstr "no version in the answer"
 
 #: IconKeeper.UI.TrayForm
 msgid "Gepauzeerd"
@@ -270,6 +302,14 @@ msgid "Niets opgeslagen"
 msgstr "Nothing saved"
 
 #: IconKeeper.UI.TrayForm
+msgid "Nieuwe versie %s downloaden..."
+msgstr "Download new version %s..."
+
+#: IconKeeper.UI.TrayForm
+msgid "Nieuwe versie beschikbaar"
+msgstr "New version available"
+
+#: IconKeeper.UI.TrayForm
 msgid "Nog geen indeling opgeslagen"
 msgstr "No layout saved yet"
 
@@ -357,6 +397,10 @@ msgstr "Too many errors in a row; back to watching."
 msgid "Thema"
 msgstr "Theme"
 
+#: IconKeeper.UI.TrayForm
+msgid "U hebt de nieuwste versie (%s)."
+msgstr "You have the latest version (%s)."
+
 #: IconKeeper.Core.Engine
 msgid "uit"
 msgstr "off"
@@ -364,6 +408,18 @@ msgstr "off"
 #: IconKeeper.UI.TrayForm
 msgid "vergrendeld"
 msgstr "locked"
+
+#: IconKeeper.UI.TrayForm
+msgid "Versie %s van DesktopIconKeeper is beschikbaar (u hebt %s)."
+msgstr "Version %s of DesktopIconKeeper is available (you have %s)."
+
+#: IconKeeper.UI.TrayForm
+msgid "Versiecontrole mislukt: %s"
+msgstr "Update check failed: %s"
+
+#: IconKeeper.UI.TrayForm
+msgid "Versiecontrole: nieuwste %s, deze %s"
+msgstr "Update check: latest %s, this %s"
 
 #: IconKeeper.UI.TrayForm
 msgid "Verwijderen"

@@ -50,9 +50,18 @@ before the resource compilation.
 ## Release
 
 ```powershell
-tools\make-release.ps1              # Release build + zip, setup.exe and msi in .Output\Win64\Release\dist
+tools\make-release.ps1              # Release build + zip, setup.exe, msi and version.json in .Output\Win64\Release\dist
 tools\make-release.ps1 -Publish     # the same, then a GitHub release v<version> with the files
 ```
+
+`version.json` is the file the update check downloads first (`IconKeeper.Core.UpdateCheck`); every
+release must have it, otherwise the app falls back to the GitHub API and the check is not counted.
+Its download count is the number of update checks. `.github/workflows/stats.yml` writes the counters of
+`version.json`, the zip, the setup.exe and the msi once a day to `downloads.csv` on the orphan branch
+`stats` (totals over all releases plus the increase of that day).
+
+When testing a build, the update check runs a minute after the start and counts as a real check. To
+avoid that, start it with `checkForUpdates` set to `false` in `settings.json`.
 
 Every feature or bug gets an issue. Under **Resolved issues** the release notes list every issue that
 was closed as completed since the previous release. So close an issue as completed (or with
@@ -90,6 +99,7 @@ and `src\ui` (`IconKeeper.UI.*`).
 | `IconKeeper.Core.Engine` | detection engine (state machine) |
 | `IconKeeper.Core.Lang` | UI language: `_()`, the embedded English catalogue |
 | `IconKeeper.Core.Log` | text log with rotation |
+| `IconKeeper.Core.UpdateCheck` | update check against the GitHub releases (WinHTTP, `delayed` imports) |
 | `IconKeeper.Data.Files` | data folder and atomic writes |
 | `IconKeeper.Data.Layouts` | `layouts.json` |
 | `IconKeeper.Data.Settings` | `settings.json` |

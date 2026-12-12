@@ -2,6 +2,9 @@
 #   DesktopIconKeeper-<versie>-win64-portable.zip   exe + LICENSE, uitpakken en starten
 #   DesktopIconKeeper-<versie>-setup.exe            Inno Setup (installer\DesktopIconKeeper.iss): alleen ik of alle gebruikers
 #   DesktopIconKeeper-<versie>-win64.msi            WiX 5 (installer\DesktopIconKeeper.wxs): per machine, ook voor Intune/GPO
+#   version.json                                    klein bestand dat de versiecontrole van de app eerst downloadt
+#                                                   (IconKeeper.Core.UpdateCheck); GitHub telt de downloads ervan,
+#                                                   dus dat is het aantal versiecontroles. Niet in SHA256SUMS.txt.
 # De versie (yyyy.mm.dd.xxx) komt uit de versie-info van de exe; elke build hoogt xxx op (tools\NextVersion.ps1).
 # Benodigd: Inno Setup 6 (winget install JRSoftware.InnoSetup) en WiX 5 (dotnet tool install --global wix --version 5.0.2,
 # daarna wix extension add -g WixToolset.UI.wixext/5.0.2 en WixToolset.Util.wixext/5.0.2). WiX 6+ vraagt een aparte
@@ -74,12 +77,18 @@ $sums = $files | ForEach-Object { '{0}  {1}' -f (Get-FileHash -Algorithm SHA256 
 $sumsFile = Join-Path $dist 'SHA256SUMS.txt'
 [IO.File]::WriteAllLines($sumsFile, [string[]]$sums)
 
+# 4. version.json: dezelfde velden als het antwoord van de GitHub-API, zodat de app beide hetzelfde leest.
+$tag = "v$version"
+$versionJson = Join-Path $dist 'version.json'
+$json = '{"tag_name":"' + $tag + '","html_url":"https://github.com/mvanrijnen/DesktopIconKeeper/releases/tag/' + $tag + '"}'
+[IO.File]::WriteAllText($versionJson, $json, (New-Object Text.UTF8Encoding($false)))
+
 Write-Output "Versie:  $version (MSI $msiVersion)"
+Write-Output "Bestand: $versionJson"
 $files | ForEach-Object { Write-Output "Bestand: $_" }
 $sums | ForEach-Object { Write-Output "SHA-256: $_" }
 
 if ($Publish) {
-  $tag = "v$version"
   # Resolved issues: alle als afgerond gesloten issues die nog in geen enkele eerdere release-notes staan (#n).
   # Op nummer en niet op datum: een release kan later bijgewerkt zijn met issues die na zijn publicatie zijn gesloten.
   $listed = @{}
@@ -116,6 +125,6 @@ $($sums -join "`n")
 "@
   $notesFile = Join-Path $dist 'release-notes.md'
   [IO.File]::WriteAllText($notesFile, $text.Trim(), (New-Object Text.UTF8Encoding($false)))
-  & gh release create $tag $zip $setup $msi $sumsFile --repo mvanrijnen/DesktopIconKeeper --title "DesktopIconKeeper $version" --notes-file $notesFile
+  & gh release create $tag $zip $setup $msi $sumsFile $versionJson --repo mvanrijnen/DesktopIconKeeper --title "DesktopIconKeeper $version" --notes-file $notesFile
   if ($LASTEXITCODE -ne 0) { throw "gh release create mislukt ($LASTEXITCODE)" }
 }

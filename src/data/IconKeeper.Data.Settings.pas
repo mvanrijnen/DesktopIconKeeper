@@ -44,6 +44,9 @@ type
     FBalloonsEnabled: Boolean;
     FLoggingEnabled: Boolean;
     FPaused: Boolean;
+    FCheckForUpdates: Boolean;
+    FLastUpdateCheck: string;
+    FAnnouncedVersion: string;
     procedure ApplyDefaults;
     procedure Normalize;
   public
@@ -75,6 +78,12 @@ type
     property LoggingEnabled: Boolean read FLoggingEnabled write FLoggingEnabled;
     /// <summary>Automatische detectie gepauzeerd (blijft bewaard over herstarts heen).</summary>
     property Paused: Boolean read FPaused write FPaused;
+    /// <summary>Eén keer per dag bij GitHub controleren op een nieuwe versie (IconKeeper.Core.UpdateCheck).</summary>
+    property CheckForUpdates: Boolean read FCheckForUpdates write FCheckForUpdates;
+    /// <summary>Lokale datum (yyyy-mm-dd) van de laatste geslaagde versiecontrole; leeg = nog nooit.</summary>
+    property LastUpdateCheck: string read FLastUpdateCheck write FLastUpdateCheck;
+    /// <summary>De laatste nieuwe versie die gemeld is; elke versie wordt automatisch maar één keer gemeld.</summary>
+    property AnnouncedVersion: string read FAnnouncedVersion write FAnnouncedVersion;
   end;
 
 implementation
@@ -98,6 +107,9 @@ const
   scJsonBalloons = 'balloonsEnabled';
   scJsonLogging = 'loggingEnabled';
   scJsonPaused = 'paused';
+  scJsonCheckForUpdates = 'checkForUpdates';
+  scJsonLastUpdateCheck = 'lastUpdateCheck';
+  scJsonAnnouncedVersion = 'announcedVersion';
 
 resourcestring
   rsInvalidSettings = 'Instellingenbestand %s is geen geldig JSON-object.';
@@ -121,6 +133,9 @@ begin
   FBalloonsEnabled := True;
   FLoggingEnabled := True;
   FPaused := False;
+  FCheckForUpdates := True;
+  FLastUpdateCheck := '';
+  FAnnouncedVersion := '';
 end;
 
 procedure TAppSettings.Normalize;
@@ -156,6 +171,9 @@ begin
     lRoot.TryGetValue<Boolean>(scJsonBalloons, FBalloonsEnabled);
     lRoot.TryGetValue<Boolean>(scJsonLogging, FLoggingEnabled);
     lRoot.TryGetValue<Boolean>(scJsonPaused, FPaused);
+    lRoot.TryGetValue<Boolean>(scJsonCheckForUpdates, FCheckForUpdates);
+    lRoot.TryGetValue<string>(scJsonLastUpdateCheck, FLastUpdateCheck);
+    lRoot.TryGetValue<string>(scJsonAnnouncedVersion, FAnnouncedVersion);
   finally
     FreeAndNil(lValue);
   end;
@@ -180,6 +198,9 @@ begin
     lRoot.AddPair(scJsonBalloons, TJSONBool.Create(FBalloonsEnabled));
     lRoot.AddPair(scJsonLogging, TJSONBool.Create(FLoggingEnabled));
     lRoot.AddPair(scJsonPaused, TJSONBool.Create(FPaused));
+    lRoot.AddPair(scJsonCheckForUpdates, TJSONBool.Create(FCheckForUpdates));
+    lRoot.AddPair(scJsonLastUpdateCheck, FLastUpdateCheck);
+    lRoot.AddPair(scJsonAnnouncedVersion, FAnnouncedVersion);
     TAppFiles.WriteTextAtomic(FFileName, lRoot.Format(cJsonIndent));
   finally
     FreeAndNil(lRoot);

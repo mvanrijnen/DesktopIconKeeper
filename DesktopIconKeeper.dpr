@@ -15,6 +15,7 @@ uses
   IconKeeper.Core.Engine in 'src\core\IconKeeper.Core.Engine.pas',
   IconKeeper.Core.Lang in 'src\core\IconKeeper.Core.Lang.pas',
   IconKeeper.Core.Log in 'src\core\IconKeeper.Core.Log.pas',
+  IconKeeper.Core.UpdateCheck in 'src\core\IconKeeper.Core.UpdateCheck.pas',
   IconKeeper.Data.Files in 'src\data\IconKeeper.Data.Files.pas',
   IconKeeper.Data.Layouts in 'src\data\IconKeeper.Data.Layouts.pas',
   IconKeeper.Data.Settings in 'src\data\IconKeeper.Data.Settings.pas',

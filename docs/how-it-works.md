@@ -30,6 +30,25 @@ The icons are read and placed through the shell API (`IShellWindows.FindWindowSW
 `IFolderView2`: `Items`/`GetItemPosition`/`SelectAndPositionItems`), not through the `SysListView32`.
 An icon's identity is its parsing name: the full path or the CLSID string.
 
+## Update check
+
+`IconKeeper.Core.UpdateCheck` runs on a background thread, once a day (setting **Check daily for a new
+version**) or from the menu:
+
+1. HTTPS GET `https://github.com/mvanrijnen/DesktopIconKeeper/releases/latest/download/version.json`, a
+   small file attached to every release: `{"tag_name":"v<version>","html_url":"<release page>"}`.
+   GitHub counts the downloads of release files, so its download count is the number of update checks.
+   GitHub redirects this download to its file server; redirects are followed over HTTPS only, and the
+   final address must be `github.com` or `*.githubusercontent.com`.
+2. If that fails (or a release has no `version.json`): HTTPS GET
+   `https://api.github.com/repos/mvanrijnen/DesktopIconKeeper/releases/latest`, without redirects.
+
+The request carries the user agent `DesktopIconKeeper` and nothing else: no ID, no version, no data
+about your PC or your layouts. GitHub sees your IP address, as with any web request. The answer may be
+at most 1 MB, the tag must be `v<yyyy.mm.dd.xxx>`, and the only page the tool will open is a release
+page of this repository. Nothing is downloaded or run. WinHTTP (with the system proxy) checks the
+certificates.
+
 ## Files
 
 Everything is stored per user in `%APPDATA%\DesktopIconKeeper\`, also for the portable version:
@@ -37,7 +56,7 @@ Everything is stored per user in `%APPDATA%\DesktopIconKeeper\`, also for the po
 | File | Contents |
 |---|---|
 | `layouts.json` | per configuration key: `savedUtc`, `description`, `items` (`parsingName`, `displayName`, `x`, `y`) |
-| `settings.json` | interval, settle delay, verify delay, max. attempts, shifted display margin, language, theme, balloons, logging, paused |
+| `settings.json` | interval, settle delay, verify delay, max. attempts, shifted display margin, language, theme, balloons, logging, paused, update check (`checkForUpdates`, `lastUpdateCheck`, `announcedVersion`) |
 | `DesktopIconKeeper.log` | text log; renamed to `DesktopIconKeeper.1.log` at ~1 MB |
 
 The JSON files are written atomically: first a `.tmp` file, then `MoveFileEx` with

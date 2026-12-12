@@ -22,6 +22,8 @@ Right-click the icon:
 | **Settings...** (Instellingen...) | Opens the settings window (see below). |
 | **Start with Windows** (Starten met Windows) | Starts the tool when you sign in (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run`). |
 | **Open log file** (Logbestand openen) | Opens the log in the default text editor (only when logging is on). |
+| **Check for updates...** (Controleren op updates...) | Asks GitHub whether a newer version exists and offers to open its download page. See [Update check](#update-check). |
+| **Download new version x...** (Nieuwe versie x downloaden...) | Only shown at the top when a newer version was found. Opens its release page. |
 | **Exit** (Afsluiten) | Stops the tool. Saved layouts are kept. |
 
 ## Settings
@@ -37,6 +39,20 @@ Right-click the icon:
 | Theme | System | System, Light, Dark | Light or dark settings window, menu and message boxes. *System* follows the Windows app mode (Settings > Personalization > Colors), also when you change it while the tool runs. Takes effect at once. |
 | Show balloon notifications | on | | A notification on a restore, a failed attempt or "Auto arrange". |
 | Keep a log file | off | | Writes `DesktopIconKeeper.log` in `%APPDATA%\DesktopIconKeeper\`. Turn this on when you want to report a problem. |
+| Check daily for a new version | on | | Asks GitHub once a day whether a newer version exists. See [Update check](#update-check). |
+
+## Update check
+
+Once a day (the first time a minute after the tool starts, and again every day while it keeps
+running) the tool asks GitHub which release is the latest. When that is newer than the one you have,
+a notification says so once per version; click it to open the release page. The menu then shows
+**Download new version x...** until you exit the tool. **Check for updates...** does the same check at
+any moment and also tells you when you are up to date.
+
+Nothing is downloaded or installed automatically: you install the new version yourself (see
+[Installation](installation.md)). Turn the check off with **Check daily for a new version** in the
+settings; **Check for updates...** keeps working. What is sent to GitHub is described in
+[How it works](how-it-works.md#update-check).
 
 ## Tips
 
