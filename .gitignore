@@ -11,3 +11,4 @@ BuildNumber.json
 DesktopIconKeeper.VersionInfo.rc
 *.RES
 *.wixpdb
+__pycache__/
