@@ -4,7 +4,6 @@
 [![Built with Claude Code](https://img.shields.io/badge/Built%20with-Claude%20Code-D97757?logo=claude&logoColor=white)](https://claude.com/claude-code)
 [![Platform: Windows](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011%20x64-0078D6?logo=windows&logoColor=white)](docs/installation.md)
 [![Release](https://img.shields.io/github/v/release/mvanrijnen/DesktopIconKeeper)](https://github.com/mvanrijnen/DesktopIconKeeper/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/mvanrijnen/DesktopIconKeeper/total)](https://github.com/mvanrijnen/DesktopIconKeeper/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 **Your desktop icons stay where you put them.** Also after an RDP session with a different
