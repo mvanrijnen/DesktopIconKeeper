@@ -1,0 +1,83 @@
+# Development
+
+Delphi 13 (RAD Studio 37.0), VCL, Win64 only, no third-party components. The forms are code only
+(`CreateNew`, no `.dfm`), so the project builds without the IDE.
+
+## Building
+
+```cmd
+build_DesktopIconKeeper.cmd                  :: Debug
+build_DesktopIconKeeper.cmd Release
+```
+
+64-bit only: the `.dproj` only knows Win64 and `.Build\build.cmd` refuses other platforms.
+`.Build\build.cmd` reads `D:\Data\build_d13.ini`. The `.dcu` files go to
+`$(DCUFolder)\<Version>\DesktopIconKeeper\Win64\<Config>` outside the repo, the exe to
+`.Output\Win64\<Config>`. MSBuild and the IDE work too:
+
+```cmd
+msbuild DesktopIconKeeper.dproj /p:Config=Release /p:Platform=Win64 /p:ProductVersion=37.0 /p:DCUFolder=D:\Data\Delphi\DCU
+```
+
+The manifest (PerMonitorV2 DPI, common controls v6, `asInvoker`) and the version info are in
+`DesktopIconKeeper.Version.rc`, which `brcc32` compiles.
+
+## Version
+
+Every build gets `YYYY.MM.DD.XXX`: the build date and a continuous build number that is never reset.
+`tools\NextVersion.ps1` raises the counter in `BuildNumber.json` (git-ignored, per machine) and writes
+`DesktopIconKeeper.VersionInfo.rc` (git-ignored), which `DesktopIconKeeper.Version.rc` includes.
+`build_DesktopIconKeeper.cmd` calls the script; in the IDE or MSBuild `tools\Version.targets` does it
+before the resource compilation.
+
+## Release
+
+```powershell
+tools\make-release.ps1              # Release build + zip, setup.exe and msi in .Output\Win64\Release\dist
+tools\make-release.ps1 -Publish     # the same, then a GitHub release v<version> with the files
+```
+
+Every feature or bug gets an issue. Under **Resolved issues** the release notes list every issue that
+was closed as completed since the previous release. So close an issue as completed (or with
+`Fixes #n` in the commit message) as soon as it is in `main`, and before the release.
+
+Everything on GitHub (README, docs, issues, commit messages, release notes) is in English.
+
+Requirements:
+
+- Inno Setup 6: `winget install JRSoftware.InnoSetup`
+- WiX 5: `dotnet tool install --global wix --version 5.0.2`, then
+  `wix extension add -g WixToolset.UI.wixext/5.0.2` and `wix extension add -g WixToolset.Util.wixext/5.0.2`.
+  Stay on WiX 5: WiX 6+ needs a separate license (OSMF EULA).
+- For `-Publish`: the GitHub CLI (`gh`), signed in. Commit and push first, because the tag goes on the
+  latest commit of `main`.
+
+| File | Source |
+|---|---|
+| `installer\DesktopIconKeeper.iss` | setup.exe (Inno Setup), per user by default |
+| `installer\DesktopIconKeeper.wxs` | MSI (WiX 5), per machine |
+
+Never change the `AppId` (Inno) or the `UpgradeCode` (MSI): they tie upgrades together. The two
+installers detect each other and refuse to install while the other one is installed.
+
+## Units
+
+The folder follows the unit name: `src\core` (`IconKeeper.Core.*`), `src\data` (`IconKeeper.Data.*`)
+and `src\ui` (`IconKeeper.UI.*`).
+
+| Unit | Role |
+|---|---|
+| `IconKeeper.Core.Autostart` | `HKCU\...\CurrentVersion\Run` |
+| `IconKeeper.Core.DesktopShell` | shell/desktop access: read and place icons, folder flags |
+| `IconKeeper.Core.DisplayConfig` | configuration key and description; matching and converting shifted displays |
+| `IconKeeper.Core.Engine` | detection engine (state machine) |
+| `IconKeeper.Core.Log` | text log with rotation |
+| `IconKeeper.Data.Files` | data folder and atomic writes |
+| `IconKeeper.Data.Layouts` | `layouts.json` |
+| `IconKeeper.Data.Settings` | `settings.json` |
+| `IconKeeper.UI.SettingsForm` | settings window |
+| `IconKeeper.UI.TrayForm` | hidden main form: tray icon, menu, system messages |
+
+Explorer calls are cross-process COM in an STA: messages are pumped during such a call. The engine
+therefore guards against re-entry (`FIsBusy`) and defers display changes (`FIsChangePending`). Keep
+that intact when changing the engine.

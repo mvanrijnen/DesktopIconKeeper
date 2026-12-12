@@ -7,6 +7,7 @@
 # daarna wix extension add -g WixToolset.UI.wixext/5.0.2 en WixToolset.Util.wixext/5.0.2). WiX 6+ vraagt een aparte
 # licentie (OSMF EULA): blijf op 5.
 # Met -Publish maakt het daarna een GitHub-release (tag v<versie>) met de drie bestanden (gh CLI, ingelogd).
+# Alles op GitHub is Engels: de release-notes hieronder en -Notes ook.
 # Schrijft de SHA-256 van elk bestand, ook in SHA256SUMS.txt.
 param(
   [switch]$NoBuild,
@@ -87,7 +88,7 @@ if ($Publish) {
   if ($LASTEXITCODE -ne 0) { throw "gh issue list mislukt ($LASTEXITCODE)" }
   $fixed = ''
   if ($issues) {
-    $fixed = "## Opgeloste punten`n`n" + (($issues | Sort-Object number | ForEach-Object { "- #$($_.number) $($_.title)" }) -join "`n") + "`n"
+    $fixed = "## Resolved issues`n`n" + (($issues | Sort-Object number | ForEach-Object { "- #$($_.number) $($_.title)" }) -join "`n") + "`n"
   }
   $text = @"
 $Notes
@@ -96,13 +97,13 @@ $fixed
 
 ## Downloads
 
-| Bestand | Wat |
+| File | What |
 |---|---|
-| ``DesktopIconKeeper-$version-setup.exe`` | Installatieprogramma. Standaard alleen voor jou (geen beheerdersrechten), of voor alle gebruikers. |
-| ``DesktopIconKeeper-$version-win64.msi`` | MSI voor alle gebruikers (Program Files), ook voor uitrol met Intune of GPO: ``msiexec /i <msi> /qn``. |
-| ``DesktopIconKeeper-$version-win64-portable.zip`` | Portable: uitpakken en ``DesktopIconKeeper.exe`` starten. |
+| ``DesktopIconKeeper-$version-setup.exe`` | Installer. By default for you only (no administrator rights), or for all users. |
+| ``DesktopIconKeeper-$version-win64.msi`` | MSI for all users (Program Files), also for deployment with Intune or GPO: ``msiexec /i <msi> /qn``. |
+| ``DesktopIconKeeper-$version-win64-portable.zip`` | Portable: unzip and run ``DesktopIconKeeper.exe``. |
 
-Windows 10/11, 64-bit. Kies één van de twee installers; ze weigeren te installeren als de andere al geïnstalleerd is.
+Windows 10/11, 64-bit. Pick one of the two installers; neither installs while the other one is installed.
 
 ## SHA-256
 

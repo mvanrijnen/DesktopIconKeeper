@@ -1,4 +1,4 @@
-﻿# CLAUDE.md
+# CLAUDE.md
 
 DesktopIconKeeper: a Delphi 13 VCL tray app (Win64) that saves desktop icon positions per display
 configuration and restores them when that configuration returns. The house rules in `W:\CLAUDE.md` apply.
@@ -7,7 +7,7 @@ configuration and restores them when that configuration returns. The house rules
 - Build: `build_DesktopIconKeeper.cmd [Debug|Release]` (default Debug).
   MSBuild on `DesktopIconKeeper.dproj` works too (pass `/p:ProductVersion=37.0 /p:DCUFolder=...`).
 - Sources in `src\core`, `src\data` and `src\ui` (unit name follows the folder:
-  `IconKeeper.Core.*`, `.Data.*`, `.UI.*`); see the units table in `docs\ontwikkeling.md`. The forms are code-only (`CreateNew`).
+  `IconKeeper.Core.*`, `.Data.*`, `.UI.*`); see the units table in `docs\development.md`. The forms are code-only (`CreateNew`).
 - The manifest and version info live in `DesktopIconKeeper.Version.rc` (`Manifest_File=None` in the dproj).
 - Runtime data per user: `%APPDATA%\DesktopIconKeeper\` (`layouts.json`, `settings.json`, log).
 - Explorer calls are cross-process COM in an STA: messages are pumped during those calls. The engine
@@ -19,4 +19,6 @@ configuration and restores them when that configuration returns. The house rules
 - Release: `tools\make-release.ps1 [-Publish]` builds Release and makes the portable zip, the setup.exe
   (`installer\*.iss`, Inno Setup 6) and the MSI (`installer\*.wxs`, WiX 5, not 6+). Never change the Inno `AppId` or
   the MSI `UpgradeCode`. GitHub: mvanrijnen/DesktopIconKeeper (MIT, issues and discussions on).
-- User docs in `docs\*.md` (Dutch), `README.md` is the overview: update the matching doc with every feature.
+- Everything on GitHub is **English**: README, `docs\*.md` (update the matching doc with every feature), issues,
+  commit messages, release notes. The app's UI strings stay Dutch. Every change gets an issue, closed from the
+  commit (`Fixes #n`); commits I write are authored `Claude <noreply@anthropic.com>` with the user as co-author.
