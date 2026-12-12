@@ -2,7 +2,18 @@
 
 { Sleutel van een schermconfiguratie: alle actieve monitoren met hun rect (in
   fysieke pixels, de app is per-monitor-DPI-aware v2), DPI en primair-vlag.
-  Genormaliseerd tot bijvoorbeeld "2560x1440@0,0/144P|1920x1080@2560,0/96". }
+  Genormaliseerd tot bijvoorbeeld "2560x1440@0,0/144P|1920x1080@2560,0/96".
+
+  Marge voor verschoven schermen (TryMatch): een opgeslagen opstelling geldt
+  als dezelfde als elk huidig scherm een opgeslagen scherm heeft met dezelfde
+  resolutie, DPI en primair-vlag, hooguit AMargin pixels verschoven (horizontaal
+  en verticaal). Primair staat altijd op 0,0, dus de verschuiving is die
+  tegenover de hoofdmonitor. TranslatePoint rekent een iconpositie dan om naar
+  het verschoven scherm: het icoon schuift mee met zijn eigen scherm.
+
+  Iconposities (IFolderView) zijn coordinaten in de bureaublad-view, die het
+  hele virtuele scherm beslaat: 0,0 is de linkerbovenhoek van het virtuele
+  scherm (VirtualOrigin), niet die van de hoofdmonitor. }
 
 interface
 
@@ -30,6 +41,17 @@ type
     function BuildKey: string;
     /// <summary>Leesbare omschrijving voor tooltip, menu en log.</summary>
     function BuildDescription: string;
+    /// <summary>Leest een sleutel van BuildKey terug; False als hij niet te lezen is.</summary>
+    class function TryParseKey(const AKey: string; out AConfiguration: TDisplayConfiguration): Boolean; static;
+    /// <summary>Linkerbovenhoek van het virtuele scherm (= 0,0 van de bureaublad-view).</summary>
+    function VirtualOrigin: TPoint;
+    /// <summary>True als AStored binnen AMargin pixels dezelfde opstelling is. AMap[i] = index in AStored
+    /// van het scherm dat bij Monitors[i] hoort; AMaxShift = de grootste verschuiving.</summary>
+    function TryMatch(const AStored: TDisplayConfiguration; const AMargin: Integer; out AMap: TArray<Integer>;
+      out AMaxShift: Integer): Boolean;
+    /// <summary>Rekent iconpositie APoint uit opstelling AStored om naar deze opstelling (AMap van TryMatch).</summary>
+    function TranslatePoint(const AStored: TDisplayConfiguration; const AMap: TArray<Integer>;
+      const APoint: TPoint): TPoint;
   end;
 
 implementation
@@ -39,7 +61,10 @@ uses
   Winapi.ShellScaling,
   System.Generics.Collections,
   System.Generics.Defaults,
-  System.SysUtils;
+  System.Math,
+  System.RegularExpressions,
+  System.SysUtils,
+  System.Types;
 
 const
   cDefaultDpi = 96;
@@ -49,6 +74,7 @@ const
   scDescriptionFormat = '%dx%d %d dpi';
   scPrimaryDescription = ' (primair)';
   scDescriptionSeparator = ' + ';
+  scKeyPartPattern = '^(\d+)x(\d+)@(-?\d+),(-?\d+)/(\d+)(P?)$';
 
 function EnumMonitorCallback(AMonitor: HMONITOR; ADC: HDC; ARect: PRect; AData: LPARAM): Boolean; stdcall;
 var
@@ -147,6 +173,135 @@ begin
     lParts[i] := Monitors[i].BuildDescription;
   end;
   Result := string.Join(scDescriptionSeparator, lParts);
+end;
+
+class function TDisplayConfiguration.TryParseKey(const AKey: string; out AConfiguration: TDisplayConfiguration): Boolean;
+var
+  lParts: TArray<string>;
+  lMatch: TMatch;
+  lLeft: Integer;
+  lTop: Integer;
+  i: Integer;
+begin
+  AConfiguration := Default(TDisplayConfiguration);
+  Result := False;
+  if AKey = '' then
+    exit;
+  lParts := AKey.Split([scKeySeparator]);
+  SetLength(AConfiguration.Monitors, Length(lParts));
+  for i := 0 to High(lParts) do
+  begin
+    lMatch := TRegEx.Match(lParts[i], scKeyPartPattern);
+    if not lMatch.Success then
+      exit;
+    lLeft := StrToInt(lMatch.Groups[3].Value);
+    lTop := StrToInt(lMatch.Groups[4].Value);
+    AConfiguration.Monitors[i].Bounds := Rect(lLeft, lTop, lLeft + StrToInt(lMatch.Groups[1].Value),
+      lTop + StrToInt(lMatch.Groups[2].Value));
+    AConfiguration.Monitors[i].Dpi := StrToInt(lMatch.Groups[5].Value);
+    AConfiguration.Monitors[i].IsPrimary := lMatch.Groups[6].Value <> '';
+  end;
+  Result := True;
+end;
+
+function TDisplayConfiguration.VirtualOrigin: TPoint;
+var
+  i: Integer;
+begin
+  Result := Point(0, 0);
+  for i := 0 to High(Monitors) do
+  begin
+    if (i = 0) or (Monitors[i].Bounds.Left < Result.X) then
+    begin
+      Result.X := Monitors[i].Bounds.Left;
+    end;
+    if (i = 0) or (Monitors[i].Bounds.Top < Result.Y) then
+    begin
+      Result.Y := Monitors[i].Bounds.Top;
+    end;
+  end;
+end;
+
+function TDisplayConfiguration.TryMatch(const AStored: TDisplayConfiguration; const AMargin: Integer;
+  out AMap: TArray<Integer>; out AMaxShift: Integer): Boolean;
+var
+  lUsed: TArray<Boolean>;
+  lBest: Integer;
+  lBestShift: Integer;
+  lShift: Integer;
+  i: Integer;
+  j: Integer;
+begin
+  Result := False;
+  AMaxShift := 0;
+  SetLength(AMap, Length(Monitors));
+  if (Length(Monitors) = 0) or (Length(Monitors) <> Length(AStored.Monitors)) then
+    exit;
+  SetLength(lUsed, Length(AStored.Monitors));
+  for i := 0 to High(Monitors) do
+  begin
+    // Het dichtstbijzijnde, nog vrije opgeslagen scherm met dezelfde maat, DPI en primair-vlag.
+    lBest := -1;
+    lBestShift := MaxInt;
+    for j := 0 to High(AStored.Monitors) do
+    begin
+      if lUsed[j] or (AStored.Monitors[j].Bounds.Width <> Monitors[i].Bounds.Width)
+        or (AStored.Monitors[j].Bounds.Height <> Monitors[i].Bounds.Height)
+        or (AStored.Monitors[j].Dpi <> Monitors[i].Dpi) or (AStored.Monitors[j].IsPrimary <> Monitors[i].IsPrimary) then
+        continue;
+      lShift := Max(Abs(AStored.Monitors[j].Bounds.Left - Monitors[i].Bounds.Left),
+        Abs(AStored.Monitors[j].Bounds.Top - Monitors[i].Bounds.Top));
+      if (lShift <= AMargin) and (lShift < lBestShift) then
+      begin
+        lBest := j;
+        lBestShift := lShift;
+      end;
+    end;
+    if lBest < 0 then
+      exit;
+    lUsed[lBest] := True;
+    AMap[i] := lBest;
+    AMaxShift := Max(AMaxShift, lBestShift);
+  end;
+  Result := True;
+end;
+
+function TDisplayConfiguration.TranslatePoint(const AStored: TDisplayConfiguration; const AMap: TArray<Integer>;
+  const APoint: TPoint): TPoint;
+var
+  lScreen: TPoint;
+  lStoredOrigin: TPoint;
+  lBest: Integer;
+  lBestDistance: Int64;
+  lDistance: Int64;
+  lDx: Int64;
+  lDy: Int64;
+  lBounds: TRect;
+  i: Integer;
+begin
+  lStoredOrigin := AStored.VirtualOrigin;
+  lScreen := Point(APoint.X + lStoredOrigin.X, APoint.Y + lStoredOrigin.Y);
+  // Het scherm waarop het icoon stond: het scherm dat het punt bevat, anders het dichtstbijzijnde.
+  lBest := -1;
+  lBestDistance := High(Int64);
+  for i := 0 to High(Monitors) do
+  begin
+    lBounds := AStored.Monitors[AMap[i]].Bounds;
+    lDx := Max(0, Max(lBounds.Left - lScreen.X, lScreen.X - (lBounds.Right - 1)));
+    lDy := Max(0, Max(lBounds.Top - lScreen.Y, lScreen.Y - (lBounds.Bottom - 1)));
+    lDistance := lDx * lDx + lDy * lDy;
+    if lDistance < lBestDistance then
+    begin
+      lBest := i;
+      lBestDistance := lDistance;
+    end;
+  end;
+  if lBest >= 0 then
+  begin
+    lBounds := AStored.Monitors[AMap[lBest]].Bounds;
+    lScreen.Offset(Monitors[lBest].Bounds.Left - lBounds.Left, Monitors[lBest].Bounds.Top - lBounds.Top);
+  end;
+  Result := Point(lScreen.X - VirtualOrigin.X, lScreen.Y - VirtualOrigin.Y);
 end;
 
 end.

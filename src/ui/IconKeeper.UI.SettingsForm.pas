@@ -21,6 +21,7 @@ type
     FSettleEdit: TEdit;
     FVerifyEdit: TEdit;
     FAttemptsEdit: TEdit;
+    FShiftMarginEdit: TEdit;
     FBalloonsCheck: TCheckBox;
     FLoggingCheck: TCheckBox;
     procedure BuildControls;
@@ -72,6 +73,7 @@ resourcestring
   rsSettleDelay = 'Rustperiode na wissel (ms)';
   rsVerifyDelay = 'Controle-wachttijd na herstel (ms)';
   rsMaxAttempts = 'Maximaal aantal herstelpogingen';
+  rsShiftMargin = 'Marge verschoven scherm (px)';
   rsBalloons = 'Balloon-meldingen tonen';
   rsLogging = 'Logbestand bijhouden';
   rsOk = 'OK';
@@ -135,6 +137,8 @@ begin
   FVerifyEdit := AddNumberRow(lTop, rsVerifyDelay);
   Inc(lTop, cRowHeight);
   FAttemptsEdit := AddNumberRow(lTop, rsMaxAttempts);
+  Inc(lTop, cRowHeight);
+  FShiftMarginEdit := AddNumberRow(lTop, rsShiftMargin);
   Inc(lTop, cRowHeight + 4);
   FBalloonsCheck := AddCheckBox(lTop, rsBalloons);
   Inc(lTop, cRowHeight - 6);
@@ -205,6 +209,7 @@ begin
   FSettleEdit.Text := IntToStr(ASettings.SettleDelayMs);
   FVerifyEdit.Text := IntToStr(ASettings.VerifyDelayMs);
   FAttemptsEdit.Text := IntToStr(ASettings.MaxRestoreAttempts);
+  FShiftMarginEdit.Text := IntToStr(ASettings.ShiftMarginPx);
   FBalloonsCheck.Checked := ASettings.BalloonsEnabled;
   FLoggingCheck.Checked := ASettings.LoggingEnabled;
 end;
@@ -215,6 +220,7 @@ begin
   ASettings.SettleDelayMs := StrToInt(FSettleEdit.Text);
   ASettings.VerifyDelayMs := StrToInt(FVerifyEdit.Text);
   ASettings.MaxRestoreAttempts := StrToInt(FAttemptsEdit.Text);
+  ASettings.ShiftMarginPx := StrToInt(FShiftMarginEdit.Text);
   ASettings.BalloonsEnabled := FBalloonsCheck.Checked;
   ASettings.LoggingEnabled := FLoggingCheck.Checked;
 end;
@@ -236,7 +242,8 @@ begin
   Result := IsValueValid(FDetectionEdit, TAppSettings.cMinDetectionIntervalMs, TAppSettings.cMaxDetectionIntervalMs, rsDetectionInterval)
     and IsValueValid(FSettleEdit, TAppSettings.cMinSettleDelayMs, TAppSettings.cMaxSettleDelayMs, rsSettleDelay)
     and IsValueValid(FVerifyEdit, TAppSettings.cMinVerifyDelayMs, TAppSettings.cMaxVerifyDelayMs, rsVerifyDelay)
-    and IsValueValid(FAttemptsEdit, TAppSettings.cMinRestoreAttempts, TAppSettings.cMaxRestoreAttempts, rsMaxAttempts);
+    and IsValueValid(FAttemptsEdit, TAppSettings.cMinRestoreAttempts, TAppSettings.cMaxRestoreAttempts, rsMaxAttempts)
+    and IsValueValid(FShiftMarginEdit, TAppSettings.cMinShiftMarginPx, TAppSettings.cMaxShiftMarginPx, rsShiftMargin);
 end;
 
 procedure TSettingsForm.HandleOk(Sender: TObject);

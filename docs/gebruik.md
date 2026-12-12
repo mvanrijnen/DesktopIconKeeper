@@ -29,6 +29,7 @@ Klik met de rechtermuisknop op het icoon:
 | Rustperiode na wissel (ms) | 2000 | 250–60000 | Hoe lang de tool na een wissel wacht voordat hij herstelt; Explorer is dan klaar met schuiven. |
 | Controle-wachttijd na herstel (ms) | 1500 | 250–60000 | Hoe lang na een herstelpoging hij controleert of alles goed staat. |
 | Maximaal aantal herstelpogingen | 2 | 1–10 | Hoe vaak hij het opnieuw probeert als iconen na het herstel nog verkeerd staan. |
+| Marge verschoven scherm (px) | 200 | 0–5000 | Een scherm dat in Instellingen > Beeld hooguit zoveel pixels verschoven is (horizontaal en verticaal, tegenover de hoofdmonitor), geldt als dezelfde opstelling. De iconen op dat scherm schuiven mee. 0 = alleen exact dezelfde posities. |
 | Balloon-meldingen tonen | aan | | Een melding bij herstel, een mislukte poging of "Automatisch schikken". |
 | Logbestand bijhouden | uit | | Schrijft `DesktopIconKeeper.log` in `%APPDATA%\DesktopIconKeeper\`. Zet dit aan als je een probleem wilt melden. |
 

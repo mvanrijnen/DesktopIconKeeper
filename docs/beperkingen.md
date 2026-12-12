@@ -8,9 +8,10 @@
   raster. Verandert de rastermaat (bijvoorbeeld door een andere iconengrootte), dan kunnen iconen een
   cel verspringen. De controle ziet dat als afwijking en stopt na het maximale aantal pogingen met een
   waarschuwing. De status van het raster staat bij elke herstelpoging in het log.
-- **Alleen exact dezelfde configuratie.** Herstel gebeurt alleen als de sleutel precies overeenkomt.
-  Een andere DPI, een andere monitorvolgorde of een andere primaire monitor geeft een nieuwe sleutel,
-  die met de indeling begint die Explorer op dat moment maakt.
+- **Alleen dezelfde configuratie.** Herstel gebeurt alleen als dezelfde schermen er zijn, met dezelfde
+  resolutie, DPI en hoofdmonitor, en elk scherm hooguit de marge (standaard 200 px) verschoven is. Een
+  andere DPI, een scherm aan de andere kant of een andere primaire monitor geeft een nieuwe
+  configuratie, die begint met de indeling die Explorer op dat moment maakt.
 - **Geen herstel bij het opstarten.** Bij het starten (bijvoorbeeld bij het aanmelden) zet de tool
   niets terug: wat er staat is wat de gebruiker het laatst zag. Na een korte rustperiode begint hij
   met bewaken.

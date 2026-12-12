@@ -333,6 +333,7 @@ var
   lItem: TMenuItem;
   lLayouts: TArray<TLayoutSnapshot>;
   lIsCurrent: Boolean;
+  lCurrentKey: string;
   i: Integer;
 begin
   lRoot := AddMenuItem(AParent, rsMenuLayouts, nil);
@@ -344,10 +345,12 @@ begin
     lItem.Enabled := False;
     exit;
   end;
+  lCurrentKey := FEngine.CurrentLayoutKey;
   for i := 0 to High(lLayouts) do
   begin
     FMenuKeys[i] := lLayouts[i].Key;
-    lIsCurrent := SameStr(lLayouts[i].Key, FEngine.CurrentKey);
+    // Exact deze opstelling, of een opstelling met schermen binnen de marge verschoven.
+    lIsCurrent := SameStr(lLayouts[i].Key, lCurrentKey);
     lLayoutItem := AddMenuItem(lRoot, Format(scMenuLayoutFormat, [lLayouts[i].Description, FormatLocalTime(lLayouts[i].SavedUtc)]), nil);
     lLayoutItem.Checked := lIsCurrent;
     lItem := AddMenuItem(lLayoutItem, rsMenuRestore, HandleLayoutRestore);
@@ -453,7 +456,7 @@ begin
   if (lIndex < 0) or (lIndex > High(FMenuKeys)) then
     exit;
   // Herstellen kan alleen voor de configuratie die nu actief is.
-  if SameStr(FMenuKeys[lIndex], FEngine.CurrentKey) then
+  if SameStr(FMenuKeys[lIndex], FEngine.CurrentLayoutKey) then
   begin
     FEngine.RestoreNow;
   end;

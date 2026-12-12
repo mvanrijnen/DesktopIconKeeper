@@ -26,6 +26,10 @@ type
       cMinVerifyDelayMs = 250;
       cMaxVerifyDelayMs = 60000;
       cDefaultMaxRestoreAttempts = 2;
+      /// <summary>Standaardmarge: een scherm dat hooguit zoveel pixels verschoven is, geldt als dezelfde opstelling.</summary>
+      cDefaultShiftMarginPx = 200;
+      cMinShiftMarginPx = 0;
+      cMaxShiftMarginPx = 5000;
       cMinRestoreAttempts = 1;
       cMaxRestoreAttempts = 10;
   private
@@ -34,6 +38,7 @@ type
     FSettleDelayMs: Integer;
     FVerifyDelayMs: Integer;
     FMaxRestoreAttempts: Integer;
+    FShiftMarginPx: Integer;
     FBalloonsEnabled: Boolean;
     FLoggingEnabled: Boolean;
     FPaused: Boolean;
@@ -56,6 +61,8 @@ type
     property VerifyDelayMs: Integer read FVerifyDelayMs write FVerifyDelayMs;
     /// <summary>Maximaal aantal herstelpogingen per wissel.</summary>
     property MaxRestoreAttempts: Integer read FMaxRestoreAttempts write FMaxRestoreAttempts;
+    /// <summary>Marge in pixels waarbinnen een verschoven scherm als dezelfde opstelling geldt (0 = alleen exact).</summary>
+    property ShiftMarginPx: Integer read FShiftMarginPx write FShiftMarginPx;
     /// <summary>Balloon-meldingen tonen.</summary>
     property BalloonsEnabled: Boolean read FBalloonsEnabled write FBalloonsEnabled;
     /// <summary>Logbestand bijhouden.</summary>
@@ -77,6 +84,7 @@ const
   scJsonSettleDelay = 'settleDelayMs';
   scJsonVerifyDelay = 'verifyDelayMs';
   scJsonMaxRestoreAttempts = 'maxRestoreAttempts';
+  scJsonShiftMargin = 'shiftMarginPx';
   scJsonBalloons = 'balloonsEnabled';
   scJsonLogging = 'loggingEnabled';
   scJsonPaused = 'paused';
@@ -97,6 +105,7 @@ begin
   FSettleDelayMs := cDefaultSettleDelayMs;
   FVerifyDelayMs := cDefaultVerifyDelayMs;
   FMaxRestoreAttempts := cDefaultMaxRestoreAttempts;
+  FShiftMarginPx := cDefaultShiftMarginPx;
   FBalloonsEnabled := True;
   FLoggingEnabled := True;
   FPaused := False;
@@ -108,6 +117,7 @@ begin
   FSettleDelayMs := EnsureRange(FSettleDelayMs, cMinSettleDelayMs, cMaxSettleDelayMs);
   FVerifyDelayMs := EnsureRange(FVerifyDelayMs, cMinVerifyDelayMs, cMaxVerifyDelayMs);
   FMaxRestoreAttempts := EnsureRange(FMaxRestoreAttempts, cMinRestoreAttempts, cMaxRestoreAttempts);
+  FShiftMarginPx := EnsureRange(FShiftMarginPx, cMinShiftMarginPx, cMaxShiftMarginPx);
 end;
 
 procedure TAppSettings.Load;
@@ -128,6 +138,7 @@ begin
     lRoot.TryGetValue<Integer>(scJsonSettleDelay, FSettleDelayMs);
     lRoot.TryGetValue<Integer>(scJsonVerifyDelay, FVerifyDelayMs);
     lRoot.TryGetValue<Integer>(scJsonMaxRestoreAttempts, FMaxRestoreAttempts);
+    lRoot.TryGetValue<Integer>(scJsonShiftMargin, FShiftMarginPx);
     lRoot.TryGetValue<Boolean>(scJsonBalloons, FBalloonsEnabled);
     lRoot.TryGetValue<Boolean>(scJsonLogging, FLoggingEnabled);
     lRoot.TryGetValue<Boolean>(scJsonPaused, FPaused);
@@ -149,6 +160,7 @@ begin
     lRoot.AddPair(scJsonSettleDelay, TJSONNumber.Create(FSettleDelayMs));
     lRoot.AddPair(scJsonVerifyDelay, TJSONNumber.Create(FVerifyDelayMs));
     lRoot.AddPair(scJsonMaxRestoreAttempts, TJSONNumber.Create(FMaxRestoreAttempts));
+    lRoot.AddPair(scJsonShiftMargin, TJSONNumber.Create(FShiftMarginPx));
     lRoot.AddPair(scJsonBalloons, TJSONBool.Create(FBalloonsEnabled));
     lRoot.AddPair(scJsonLogging, TJSONBool.Create(FLoggingEnabled));
     lRoot.AddPair(scJsonPaused, TJSONBool.Create(FPaused));

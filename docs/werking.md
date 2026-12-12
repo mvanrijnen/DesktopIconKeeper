@@ -16,6 +16,16 @@ altijd een actuele snapshot klaar:
    herstart van Explorer (`TaskbarCreated`) starten stap 3 direct. De timer blijft het vangnet.
    Tijdens lock en disconnect wordt niets opgeslagen.
 
+## Verschoven schermen
+
+Staat een scherm een stukje anders dan toen de indeling werd opgeslagen (bijvoorbeeld 120 px lager
+gesleept in Instellingen > Beeld), dan is de exacte sleutel anders. Is er voor die exacte sleutel geen
+indeling, dan zoekt de tool een indeling waarin elk scherm dezelfde resolutie, DPI en rol
+(hoofdmonitor of niet) heeft en hooguit de **marge** (standaard 200 px) verschoven is. Die indeling
+wordt dan gebruikt, met de posities per scherm omgerekend: een icoon schuift mee met zijn eigen
+scherm. Bij de eerstvolgende save komt de indeling onder de nieuwe sleutel te staan en verdwijnt de
+oude, zodat er per opstelling één indeling blijft. Met marge 0 telt alleen een exacte match.
+
 De iconen worden gelezen en gezet via de shell-API (`IShellWindows.FindWindowSW` → `IShellBrowser` →
 `IFolderView2`: `Items`/`GetItemPosition`/`SelectAndPositionItems`), niet via de `SysListView32`. De
 identiteit van een icoon is zijn parsing name: het volledige pad of de CLSID-string.
