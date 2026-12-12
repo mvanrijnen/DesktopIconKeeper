@@ -64,7 +64,8 @@ uses
   System.Math,
   System.RegularExpressions,
   System.SysUtils,
-  System.Types;
+  System.Types,
+  IconKeeper.Core.Lang;
 
 const
   cDefaultDpi = 96;
@@ -72,8 +73,11 @@ const
   scPrimaryMarker = 'P';
   scKeyPartFormat = '%dx%d@%d,%d/%d';
   scDescriptionFormat = '%dx%d %d dpi';
-  scPrimaryDescription = ' (primair)';
   scDescriptionSeparator = ' + ';
+resourcestring
+  rsPrimaryDescription = ' (primair)';
+
+const
   scKeyPartPattern = '^(\d+)x(\d+)@(-?\d+),(-?\d+)/(\d+)(P?)$';
 
 function EnumMonitorCallback(AMonitor: HMONITOR; ADC: HDC; ARect: PRect; AData: LPARAM): Boolean; stdcall;
@@ -128,7 +132,7 @@ begin
   Result := Format(scDescriptionFormat, [Bounds.Width, Bounds.Height, Dpi]);
   if IsPrimary then
   begin
-    Result := Result + scPrimaryDescription;
+    Result := Result + _(rsPrimaryDescription);
   end;
 end;
 

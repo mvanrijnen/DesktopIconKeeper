@@ -17,6 +17,7 @@ type
 implementation
 
 uses
+  IconKeeper.Core.Lang,
   Winapi.Windows,
   System.SysUtils,
   System.Win.Registry;
@@ -61,7 +62,7 @@ begin
     lRegistry := TRegistry.Create(KEY_READ or KEY_WRITE);
     lRegistry.RootKey := HKEY_CURRENT_USER;
     if not lRegistry.OpenKey(scRunKey, True) then
-      raise ERegistryException.CreateFmt(rsRunKeyOpenFailed, [scRunKey]);
+      raise ERegistryException.CreateFmt(_(rsRunKeyOpenFailed), [scRunKey]);
     if AValue then
     begin
       lRegistry.WriteString(scValueName, BuildCommand);

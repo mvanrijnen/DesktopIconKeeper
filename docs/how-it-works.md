@@ -37,7 +37,7 @@ Everything is stored per user in `%APPDATA%\DesktopIconKeeper\`, also for the po
 | File | Contents |
 |---|---|
 | `layouts.json` | per configuration key: `savedUtc`, `description`, `items` (`parsingName`, `displayName`, `x`, `y`) |
-| `settings.json` | interval, settle delay, verify delay, max. attempts, shifted display margin, balloons, logging, paused |
+| `settings.json` | interval, settle delay, verify delay, max. attempts, shifted display margin, language, theme, balloons, logging, paused |
 | `DesktopIconKeeper.log` | text log; renamed to `DesktopIconKeeper.1.log` at ~1 MB |
 
 The JSON files are written atomically: first a `.tmp` file, then `MoveFileEx` with

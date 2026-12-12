@@ -39,6 +39,8 @@ type
     FVerifyDelayMs: Integer;
     FMaxRestoreAttempts: Integer;
     FShiftMarginPx: Integer;
+    FLanguage: string;
+    FTheme: string;
     FBalloonsEnabled: Boolean;
     FLoggingEnabled: Boolean;
     FPaused: Boolean;
@@ -63,6 +65,10 @@ type
     property MaxRestoreAttempts: Integer read FMaxRestoreAttempts write FMaxRestoreAttempts;
     /// <summary>Marge in pixels waarbinnen een verschoven scherm als dezelfde opstelling geldt (0 = alleen exact).</summary>
     property ShiftMarginPx: Integer read FShiftMarginPx write FShiftMarginPx;
+    /// <summary>Taal van de UI: 'system', 'nl' of 'en' (IconKeeper.Core.Lang).</summary>
+    property Language: string read FLanguage write FLanguage;
+    /// <summary>Thema: 'system', 'light' of 'dark' (IconKeeper.UI.Theme).</summary>
+    property Theme: string read FTheme write FTheme;
     /// <summary>Balloon-meldingen tonen.</summary>
     property BalloonsEnabled: Boolean read FBalloonsEnabled write FBalloonsEnabled;
     /// <summary>Logbestand bijhouden.</summary>
@@ -74,6 +80,7 @@ type
 implementation
 
 uses
+  IconKeeper.Core.Lang,
   System.JSON,
   System.Math,
   IconKeeper.Data.Files;
@@ -85,6 +92,9 @@ const
   scJsonVerifyDelay = 'verifyDelayMs';
   scJsonMaxRestoreAttempts = 'maxRestoreAttempts';
   scJsonShiftMargin = 'shiftMarginPx';
+  scJsonLanguage = 'language';
+  scJsonTheme = 'theme';
+  scSystem = 'system';
   scJsonBalloons = 'balloonsEnabled';
   scJsonLogging = 'loggingEnabled';
   scJsonPaused = 'paused';
@@ -106,6 +116,8 @@ begin
   FVerifyDelayMs := cDefaultVerifyDelayMs;
   FMaxRestoreAttempts := cDefaultMaxRestoreAttempts;
   FShiftMarginPx := cDefaultShiftMarginPx;
+  FLanguage := scSystem;
+  FTheme := scSystem;
   FBalloonsEnabled := True;
   FLoggingEnabled := True;
   FPaused := False;
@@ -132,13 +144,15 @@ begin
   try
     lValue := TJSONObject.ParseJSONValue(TAppFiles.ReadText(FFileName));
     if not (lValue is TJSONObject) then
-      raise EAppSettings.CreateFmt(rsInvalidSettings, [FFileName]);
+      raise EAppSettings.CreateFmt(_(rsInvalidSettings), [FFileName]);
     lRoot := TJSONObject(lValue);
     lRoot.TryGetValue<Integer>(scJsonDetectionInterval, FDetectionIntervalMs);
     lRoot.TryGetValue<Integer>(scJsonSettleDelay, FSettleDelayMs);
     lRoot.TryGetValue<Integer>(scJsonVerifyDelay, FVerifyDelayMs);
     lRoot.TryGetValue<Integer>(scJsonMaxRestoreAttempts, FMaxRestoreAttempts);
     lRoot.TryGetValue<Integer>(scJsonShiftMargin, FShiftMarginPx);
+    lRoot.TryGetValue<string>(scJsonLanguage, FLanguage);
+    lRoot.TryGetValue<string>(scJsonTheme, FTheme);
     lRoot.TryGetValue<Boolean>(scJsonBalloons, FBalloonsEnabled);
     lRoot.TryGetValue<Boolean>(scJsonLogging, FLoggingEnabled);
     lRoot.TryGetValue<Boolean>(scJsonPaused, FPaused);
@@ -161,6 +175,8 @@ begin
     lRoot.AddPair(scJsonVerifyDelay, TJSONNumber.Create(FVerifyDelayMs));
     lRoot.AddPair(scJsonMaxRestoreAttempts, TJSONNumber.Create(FMaxRestoreAttempts));
     lRoot.AddPair(scJsonShiftMargin, TJSONNumber.Create(FShiftMarginPx));
+    lRoot.AddPair(scJsonLanguage, FLanguage);
+    lRoot.AddPair(scJsonTheme, FTheme);
     lRoot.AddPair(scJsonBalloons, TJSONBool.Create(FBalloonsEnabled));
     lRoot.AddPair(scJsonLogging, TJSONBool.Create(FLoggingEnabled));
     lRoot.AddPair(scJsonPaused, TJSONBool.Create(FPaused));

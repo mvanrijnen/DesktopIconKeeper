@@ -22,6 +22,23 @@ msbuild DesktopIconKeeper.dproj /p:Config=Release /p:Platform=Win64 /p:ProductVe
 The manifest (PerMonitorV2 DPI, common controls v6, `asInvoker`) and the version info are in
 `DesktopIconKeeper.Version.rc`, which `brcc32` compiles.
 
+## Language
+
+The source texts are Dutch `resourcestring`s; every use goes through `_()` (`IconKeeper.Core.Lang`, taken
+over from RDCManagerX), e.g. `Format(_(rsText), [...])`. English comes from `lang\en.po` (gettext:
+Dutch msgid, English msgstr), embedded as `RCDATA LANG_EN`. After adding or changing a resourcestring:
+
+```cmd
+python tools\i18n.py update     :: adds new texts to lang\en.po, drops texts that are gone
+python tools\i18n.py check      :: fails when a text has no English translation
+```
+
+## Theme
+
+`IconKeeper.UI.Theme` switches between the VCL styles *Windows11 Modern Light* and *Windows11 Modern Dark*
+(`styles\*.vsf`, embedded as `VCLSTYLE` resources). `TStyleManager.TrySetStyle` recreates every window;
+the hidden tray form registers for session notifications again in `CreateWnd`.
+
 ## Version
 
 Every build gets `YYYY.MM.DD.XXX`: the build date and a continuous build number that is never reset.
@@ -71,11 +88,13 @@ and `src\ui` (`IconKeeper.UI.*`).
 | `IconKeeper.Core.DesktopShell` | shell/desktop access: read and place icons, folder flags |
 | `IconKeeper.Core.DisplayConfig` | configuration key and description; matching and converting shifted displays |
 | `IconKeeper.Core.Engine` | detection engine (state machine) |
+| `IconKeeper.Core.Lang` | UI language: `_()`, the embedded English catalogue |
 | `IconKeeper.Core.Log` | text log with rotation |
 | `IconKeeper.Data.Files` | data folder and atomic writes |
 | `IconKeeper.Data.Layouts` | `layouts.json` |
 | `IconKeeper.Data.Settings` | `settings.json` |
 | `IconKeeper.UI.SettingsForm` | settings window |
+| `IconKeeper.UI.Theme` | light/dark theme (VCL styles) |
 | `IconKeeper.UI.TrayForm` | hidden main form: tray icon, menu, system messages |
 
 Explorer calls are cross-process COM in an STA: messages are pumped during such a call. The engine

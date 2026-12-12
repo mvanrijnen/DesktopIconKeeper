@@ -61,6 +61,7 @@ type
 implementation
 
 uses
+  IconKeeper.Core.Lang,
   Winapi.ActiveX,
   Winapi.ShLwApi,
   System.Generics.Collections,
@@ -190,7 +191,7 @@ begin
   // lRoot blijft leeg (VT_EMPTY): een managed OleVariant start als Unassigned.
   lDispatch := lShellWindows.FindWindowSW(lLocation, lRoot, SWC_DESKTOP, lHwnd, SWFO_NEEDDISPATCH);
   if lDispatch = nil then
-    raise EDesktopShell.Create(rsDesktopNotFound);
+    raise EDesktopShell.Create(_(rsDesktopNotFound));
   lServiceProvider := lDispatch as IServiceProvider;
   OleCheck(lServiceProvider.QueryService(SID_STopLevelBrowser, IShellBrowser, lBrowser));
   OleCheck(lBrowser.QueryActiveShellView(lShellView));

@@ -65,6 +65,7 @@ type
 implementation
 
 uses
+  IconKeeper.Core.Lang,
   System.DateUtils,
   System.Generics.Defaults,
   System.JSON,
@@ -186,7 +187,7 @@ begin
   try
     lValue := TJSONObject.ParseJSONValue(TAppFiles.ReadText(FFileName));
     if not (lValue is TJSONObject) then
-      raise ELayoutStore.CreateFmt(rsInvalidLayouts, [FFileName]);
+      raise ELayoutStore.CreateFmt(_(rsInvalidLayouts), [FFileName]);
     if TJSONObject(lValue).TryGetValue<TJSONObject>(scJsonLayouts, lLayouts) then
     begin
       for lPair in lLayouts do

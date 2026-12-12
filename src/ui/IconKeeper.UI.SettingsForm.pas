@@ -24,7 +24,10 @@ type
     FShiftMarginEdit: TEdit;
     FBalloonsCheck: TCheckBox;
     FLoggingCheck: TCheckBox;
+    FLanguageCombo: TComboBox;
+    FThemeCombo: TComboBox;
     procedure BuildControls;
+    function AddComboRow(const ATop: Integer; const ACaption: string; const AItems: array of string): TComboBox;
     function AddNumberRow(const ATop: Integer; const ACaption: string): TEdit;
     function AddCheckBox(const ATop: Integer; const ACaption: string): TCheckBox;
     function AddButton(const ALeft, ATop: Integer; const ACaption: string): TButton;
@@ -48,7 +51,9 @@ uses
   Winapi.Windows,
   System.SysUtils,
   System.UITypes,
-  Vcl.Dialogs;
+  Vcl.Dialogs,
+  IconKeeper.Core.Lang,
+  IconKeeper.UI.Theme;
 
 const
   cDesignPpi = 96;
@@ -66,6 +71,9 @@ const
   cEditHeight = 23;
   cCheckBoxHeight = 20;
   scFontName = 'Segoe UI';
+  // Taalnamen staan altijd in hun eigen taal.
+  scDutchName = 'Nederlands';
+  scEnglishName = 'English';
 
 resourcestring
   rsCaption = 'DesktopIconKeeper - Instellingen';
@@ -76,6 +84,11 @@ resourcestring
   rsShiftMargin = 'Marge verschoven scherm (px)';
   rsBalloons = 'Balloon-meldingen tonen';
   rsLogging = 'Logbestand bijhouden';
+  rsLanguage = 'Taal';
+  rsTheme = 'Thema';
+  rsSystem = 'Systeem';
+  rsLight = 'Licht';
+  rsDark = 'Donker';
   rsOk = 'OK';
   rsCancel = 'Annuleren';
   rsInvalidValue = '%s moet een geheel getal tussen %d en %d zijn.';
@@ -101,6 +114,25 @@ begin
   Result.Alignment := taRightJustify;
 end;
 
+function TSettingsForm.AddComboRow(const ATop: Integer; const ACaption: string; const AItems: array of string): TComboBox;
+var
+  lLabel: TLabel;
+  lItem: string;
+begin
+  lLabel := TLabel.Create(Self);
+  lLabel.Parent := Self;
+  lLabel.SetBounds(cMargin, ATop + cLabelOffset, cLabelWidth, cLabelHeight);
+  lLabel.Caption := ACaption;
+  Result := TComboBox.Create(Self);
+  Result.Parent := Self;
+  Result.Style := csDropDownList;
+  Result.SetBounds(cEditLeft, ATop, cEditWidth, cEditHeight);
+  for lItem in AItems do
+  begin
+    Result.Items.Add(lItem);
+  end;
+end;
+
 function TSettingsForm.AddCheckBox(const ATop: Integer; const ACaption: string): TCheckBox;
 begin
   Result := TCheckBox.Create(Self);
@@ -123,32 +155,37 @@ var
   lOkButton: TButton;
   lCancelButton: TButton;
 begin
-  Caption := rsCaption;
+  Caption := _(rsCaption);
   BorderStyle := bsDialog;
   Position := poDesigned;
   Font.Name := scFontName;
   Font.Height := cFontHeight;
 
   lTop := cMargin;
-  FDetectionEdit := AddNumberRow(lTop, rsDetectionInterval);
+  FDetectionEdit := AddNumberRow(lTop, _(rsDetectionInterval));
   Inc(lTop, cRowHeight);
-  FSettleEdit := AddNumberRow(lTop, rsSettleDelay);
+  FSettleEdit := AddNumberRow(lTop, _(rsSettleDelay));
   Inc(lTop, cRowHeight);
-  FVerifyEdit := AddNumberRow(lTop, rsVerifyDelay);
+  FVerifyEdit := AddNumberRow(lTop, _(rsVerifyDelay));
   Inc(lTop, cRowHeight);
-  FAttemptsEdit := AddNumberRow(lTop, rsMaxAttempts);
+  FAttemptsEdit := AddNumberRow(lTop, _(rsMaxAttempts));
   Inc(lTop, cRowHeight);
-  FShiftMarginEdit := AddNumberRow(lTop, rsShiftMargin);
+  FShiftMarginEdit := AddNumberRow(lTop, _(rsShiftMargin));
+  Inc(lTop, cRowHeight);
+  // Volgorde = TUiLanguage en TUiTheme.
+  FLanguageCombo := AddComboRow(lTop, _(rsLanguage), [_(rsSystem), scDutchName, scEnglishName]);
+  Inc(lTop, cRowHeight);
+  FThemeCombo := AddComboRow(lTop, _(rsTheme), [_(rsSystem), _(rsLight), _(rsDark)]);
   Inc(lTop, cRowHeight + 4);
-  FBalloonsCheck := AddCheckBox(lTop, rsBalloons);
+  FBalloonsCheck := AddCheckBox(lTop, _(rsBalloons));
   Inc(lTop, cRowHeight - 6);
-  FLoggingCheck := AddCheckBox(lTop, rsLogging);
+  FLoggingCheck := AddCheckBox(lTop, _(rsLogging));
   Inc(lTop, cRowHeight + 8);
 
-  lOkButton := AddButton(cClientWidth - cMargin - 2 * cButtonWidth - 8, lTop, rsOk);
+  lOkButton := AddButton(cClientWidth - cMargin - 2 * cButtonWidth - 8, lTop, _(rsOk));
   lOkButton.Default := True;
   lOkButton.OnClick := HandleOk;
-  lCancelButton := AddButton(cClientWidth - cMargin - cButtonWidth, lTop, rsCancel);
+  lCancelButton := AddButton(cClientWidth - cMargin - cButtonWidth, lTop, _(rsCancel));
   lCancelButton.Cancel := True;
   lCancelButton.ModalResult := mrCancel;
 
@@ -210,6 +247,8 @@ begin
   FVerifyEdit.Text := IntToStr(ASettings.VerifyDelayMs);
   FAttemptsEdit.Text := IntToStr(ASettings.MaxRestoreAttempts);
   FShiftMarginEdit.Text := IntToStr(ASettings.ShiftMarginPx);
+  FLanguageCombo.ItemIndex := Ord(UiLanguageFromName(ASettings.Language));
+  FThemeCombo.ItemIndex := Ord(UiThemeFromName(ASettings.Theme));
   FBalloonsCheck.Checked := ASettings.BalloonsEnabled;
   FLoggingCheck.Checked := ASettings.LoggingEnabled;
 end;
@@ -221,6 +260,8 @@ begin
   ASettings.VerifyDelayMs := StrToInt(FVerifyEdit.Text);
   ASettings.MaxRestoreAttempts := StrToInt(FAttemptsEdit.Text);
   ASettings.ShiftMarginPx := StrToInt(FShiftMarginEdit.Text);
+  ASettings.Language := cUiLanguageNames[TUiLanguage(FLanguageCombo.ItemIndex)];
+  ASettings.Theme := cUiThemeNames[TUiTheme(FThemeCombo.ItemIndex)];
   ASettings.BalloonsEnabled := FBalloonsCheck.Checked;
   ASettings.LoggingEnabled := FLoggingCheck.Checked;
 end;
@@ -232,18 +273,18 @@ begin
   Result := TryStrToInt(AEdit.Text, lValue) and (lValue >= AMin) and (lValue <= AMax);
   if not Result then
   begin
-    MessageDlg(Format(rsInvalidValue, [AName, AMin, AMax]), TMsgDlgType.mtWarning, [TMsgDlgBtn.mbOK], 0);
+    MessageDlg(Format(_(rsInvalidValue), [AName, AMin, AMax]), TMsgDlgType.mtWarning, [TMsgDlgBtn.mbOK], 0);
     AEdit.SetFocus;
   end;
 end;
 
 function TSettingsForm.IsInputValid: Boolean;
 begin
-  Result := IsValueValid(FDetectionEdit, TAppSettings.cMinDetectionIntervalMs, TAppSettings.cMaxDetectionIntervalMs, rsDetectionInterval)
-    and IsValueValid(FSettleEdit, TAppSettings.cMinSettleDelayMs, TAppSettings.cMaxSettleDelayMs, rsSettleDelay)
-    and IsValueValid(FVerifyEdit, TAppSettings.cMinVerifyDelayMs, TAppSettings.cMaxVerifyDelayMs, rsVerifyDelay)
-    and IsValueValid(FAttemptsEdit, TAppSettings.cMinRestoreAttempts, TAppSettings.cMaxRestoreAttempts, rsMaxAttempts)
-    and IsValueValid(FShiftMarginEdit, TAppSettings.cMinShiftMarginPx, TAppSettings.cMaxShiftMarginPx, rsShiftMargin);
+  Result := IsValueValid(FDetectionEdit, TAppSettings.cMinDetectionIntervalMs, TAppSettings.cMaxDetectionIntervalMs, _(rsDetectionInterval))
+    and IsValueValid(FSettleEdit, TAppSettings.cMinSettleDelayMs, TAppSettings.cMaxSettleDelayMs, _(rsSettleDelay))
+    and IsValueValid(FVerifyEdit, TAppSettings.cMinVerifyDelayMs, TAppSettings.cMaxVerifyDelayMs, _(rsVerifyDelay))
+    and IsValueValid(FAttemptsEdit, TAppSettings.cMinRestoreAttempts, TAppSettings.cMaxRestoreAttempts, _(rsMaxAttempts))
+    and IsValueValid(FShiftMarginEdit, TAppSettings.cMinShiftMarginPx, TAppSettings.cMaxShiftMarginPx, _(rsShiftMargin));
 end;
 
 procedure TSettingsForm.HandleOk(Sender: TObject);

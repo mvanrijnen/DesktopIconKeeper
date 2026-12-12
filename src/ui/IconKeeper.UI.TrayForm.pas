@@ -39,6 +39,8 @@ type
     procedure AddSeparator(const AParent: TMenuItem);
     procedure AddLayoutsMenu(const AParent: TMenuItem);
     procedure UpdateTrayHint;
+    procedure ApplyUiPreferences;
+    function DescribeLayout(const ALayout: TLayoutSnapshot): string;
     procedure SaveSettings;
     function FormatLocalTime(const AUtc: TDateTime): string;
     procedure HandleSessionChange(const AEvent: WPARAM);
@@ -74,12 +76,15 @@ type
 implementation
 
 uses
+  IconKeeper.Core.Lang,
   Winapi.ShellAPI,
   Winapi.WTSApi32,
   System.DateUtils,
   IconKeeper.Core.Autostart,
+  IconKeeper.Core.DisplayConfig,
   IconKeeper.Data.Files,
-  IconKeeper.UI.SettingsForm;
+  IconKeeper.UI.SettingsForm,
+  IconKeeper.UI.Theme;
 
 const
   // WM_WTSSESSION_CHANGE-codes (wParam); de varianten in Winapi.Windows zijn deprecated.
@@ -101,6 +106,8 @@ const
   scTimeFormat = 'dd-mm-yyyy hh:nn';
   scMenuLayoutFormat = '%s   (%s)';
   scHintSeparator = sLineBreak;
+  // WM_SETTINGCHANGE met deze lParam: de app-modus (licht/donker) van Windows is gewijzigd.
+  scImmersiveColorSet = 'ImmersiveColorSet';
 
 resourcestring
   rsAppName = 'DesktopIconKeeper';
@@ -142,6 +149,8 @@ begin
   SetBounds(0, 0, 0, 0);
   FTaskbarCreatedMessage := RegisterWindowMessage(scTaskbarCreated);
   InitializeStorage;
+  // Taal en thema vóór het eerste venster: een stijlwissel later maakt vensters opnieuw aan.
+  ApplyUiPreferences;
   Application.OnException := HandleApplicationException;
   BuildTrayIcon;
   FEngine := TDetectionEngine.Create(FSettings, FStore, FLog);
@@ -161,7 +170,7 @@ begin
   FreeAndNil(FEngine);
   if FLog <> nil then
   begin
-    FLog.Info(rsLogStopped);
+    FLog.Info(_(rsLogStopped));
   end;
   FreeAndNil(FStore);
   FreeAndNil(FSettings);
@@ -178,7 +187,7 @@ begin
   except
     on E: Exception do
     begin
-      FLog.Error(rsLogStartupError, [FSettings.FileName, E.Message]);
+      FLog.Error(_(rsLogStartupError), [FSettings.FileName, E.Message]);
     end;
   end;
   FLog.Enabled := FSettings.LoggingEnabled;
@@ -189,7 +198,7 @@ begin
     on E: Exception do
     begin
       // Een onleesbaar bestand wordt bij de eerstvolgende save overschreven; laat het spoor in het log.
-      FLog.Error(rsLogStartupError, [FStore.FileName, E.Message]);
+      FLog.Error(_(rsLogStartupError), [FStore.FileName, E.Message]);
     end;
   end;
 end;
@@ -202,7 +211,7 @@ begin
   FTrayIcon := TTrayIcon.Create(Self);
   FTrayIcon.PopupMenu := FPopupMenu;
   FTrayIcon.OnDblClick := HandleTrayDblClick;
-  FTrayIcon.Hint := rsAppName;
+  FTrayIcon.Hint := _(rsAppName);
   LoadTrayIconImage;
   FTrayIcon.Visible := True;
 end;
@@ -264,15 +273,24 @@ begin
       case AMessage.Msg of
         WM_DISPLAYCHANGE:
           begin
-            FEngine.NotifyDisplayChange(rsReasonDisplayChange);
+            FEngine.NotifyDisplayChange(_(rsReasonDisplayChange));
           end;
         WM_DPICHANGED:
           begin
-            FEngine.NotifyDisplayChange(rsReasonDpiChanged);
+            FEngine.NotifyDisplayChange(_(rsReasonDpiChanged));
           end;
         WM_WTSSESSION_CHANGE:
           begin
             HandleSessionChange(AMessage.WParam);
+          end;
+        WM_SETTINGCHANGE:
+          begin
+            // Thema Systeem volgt een wissel van de Windows-app-modus terwijl de app draait.
+            if (AMessage.LParam <> 0) and SameText(PChar(AMessage.LParam), scImmersiveColorSet)
+              and (UiThemeFromName(FSettings.Theme) = TUiTheme.System) then
+            begin
+              ApplyTheme(TUiTheme.System);
+            end;
           end;
       end;
     end;
@@ -285,19 +303,19 @@ begin
   case AEvent of
     cWtsSessionLock:
       begin
-        FEngine.NotifySessionSuspended(rsReasonLock);
+        FEngine.NotifySessionSuspended(_(rsReasonLock));
       end;
     cWtsRemoteDisconnect, cWtsConsoleDisconnect:
       begin
-        FEngine.NotifySessionSuspended(rsReasonDisconnect);
+        FEngine.NotifySessionSuspended(_(rsReasonDisconnect));
       end;
     cWtsSessionUnlock:
       begin
-        FEngine.NotifySessionResumed(rsReasonUnlock);
+        FEngine.NotifySessionResumed(_(rsReasonUnlock));
       end;
     cWtsRemoteConnect, cWtsConsoleConnect:
       begin
-        FEngine.NotifySessionResumed(rsReasonReconnect);
+        FEngine.NotifySessionResumed(_(rsReasonReconnect));
       end;
   end;
   UpdateTrayHint;
@@ -308,7 +326,7 @@ begin
   // Explorer is herstart: het tray-icoon is weg en de gecachte desktop-view is dood.
   FTrayIcon.Visible := False;
   FTrayIcon.Visible := True;
-  FLog.Info(rsLogExplorerRestarted);
+  FLog.Info(_(rsLogExplorerRestarted));
   FEngine.NotifyShellRestarted;
   UpdateTrayHint;
 end;
@@ -336,12 +354,12 @@ var
   lCurrentKey: string;
   i: Integer;
 begin
-  lRoot := AddMenuItem(AParent, rsMenuLayouts, nil);
+  lRoot := AddMenuItem(AParent, _(rsMenuLayouts), nil);
   lLayouts := FStore.GetLayouts;
   SetLength(FMenuKeys, Length(lLayouts));
   if Length(lLayouts) = 0 then
   begin
-    lItem := AddMenuItem(lRoot, rsMenuNoLayouts, nil);
+    lItem := AddMenuItem(lRoot, _(rsMenuNoLayouts), nil);
     lItem.Enabled := False;
     exit;
   end;
@@ -351,12 +369,12 @@ begin
     FMenuKeys[i] := lLayouts[i].Key;
     // Exact deze opstelling, of een opstelling met schermen binnen de marge verschoven.
     lIsCurrent := SameStr(lLayouts[i].Key, lCurrentKey);
-    lLayoutItem := AddMenuItem(lRoot, Format(scMenuLayoutFormat, [lLayouts[i].Description, FormatLocalTime(lLayouts[i].SavedUtc)]), nil);
+    lLayoutItem := AddMenuItem(lRoot, Format(scMenuLayoutFormat, [DescribeLayout(lLayouts[i]), FormatLocalTime(lLayouts[i].SavedUtc)]), nil);
     lLayoutItem.Checked := lIsCurrent;
-    lItem := AddMenuItem(lLayoutItem, rsMenuRestore, HandleLayoutRestore);
+    lItem := AddMenuItem(lLayoutItem, _(rsMenuRestore), HandleLayoutRestore);
     lItem.Tag := i;
     lItem.Enabled := lIsCurrent;
-    lItem := AddMenuItem(lLayoutItem, rsMenuDelete, HandleLayoutDelete);
+    lItem := AddMenuItem(lLayoutItem, _(rsMenuDelete), HandleLayoutDelete);
     lItem.Tag := i;
   end;
 end;
@@ -368,22 +386,43 @@ var
 begin
   lItems := FPopupMenu.Items;
   lItems.Clear;
-  lItem := AddMenuItem(lItems, rsMenuSaveNow, HandleSaveNow);
+  lItem := AddMenuItem(lItems, _(rsMenuSaveNow), HandleSaveNow);
   lItem.Default := True;
-  lItem := AddMenuItem(lItems, rsMenuRestoreNow, HandleRestoreNow);
+  lItem := AddMenuItem(lItems, _(rsMenuRestoreNow), HandleRestoreNow);
   lItem.Enabled := FEngine.IsRestoreAvailable;
   AddLayoutsMenu(lItems);
   AddSeparator(lItems);
-  lItem := AddMenuItem(lItems, rsMenuWatching, HandlePauseToggle);
+  lItem := AddMenuItem(lItems, _(rsMenuWatching), HandlePauseToggle);
   // Vinkje = aan, net als "Starten met Windows" ("gepauzeerd" met vinkje was dubbelzinnig).
   lItem.Checked := not FEngine.Paused;
-  lItem := AddMenuItem(lItems, rsMenuSettings, HandleSettings);
+  lItem := AddMenuItem(lItems, _(rsMenuSettings), HandleSettings);
   lItem.Enabled := not FIsSettingsOpen;
-  lItem := AddMenuItem(lItems, rsMenuAutostart, HandleAutostartToggle);
+  lItem := AddMenuItem(lItems, _(rsMenuAutostart), HandleAutostartToggle);
   lItem.Checked := TAutostart.IsEnabled;
-  AddMenuItem(lItems, rsMenuOpenLog, HandleOpenLog);
+  AddMenuItem(lItems, _(rsMenuOpenLog), HandleOpenLog);
   AddSeparator(lItems);
-  AddMenuItem(lItems, rsMenuExit, HandleExit);
+  AddMenuItem(lItems, _(rsMenuExit), HandleExit);
+end;
+
+function TTrayForm.DescribeLayout(const ALayout: TLayoutSnapshot): string;
+var
+  lConfiguration: TDisplayConfiguration;
+begin
+  // Uit de sleutel opbouwen, zodat de omschrijving in de actieve taal staat; anders de opgeslagen tekst.
+  if TDisplayConfiguration.TryParseKey(ALayout.Key, lConfiguration) then
+  begin
+    Result := lConfiguration.BuildDescription;
+  end
+  else
+  begin
+    Result := ALayout.Description;
+  end;
+end;
+
+procedure TTrayForm.ApplyUiPreferences;
+begin
+  SetUiLanguage(ResolveLanguageCode(UiLanguageFromName(FSettings.Language)));
+  ApplyTheme(UiThemeFromName(FSettings.Theme));
 end;
 
 function TTrayForm.FormatLocalTime(const AUtc: TDateTime): string;
@@ -396,23 +435,23 @@ var
   lHint: string;
   lSavedUtc: TDateTime;
 begin
-  lHint := rsAppName + scHintSeparator + FEngine.CurrentDescription + scHintSeparator;
+  lHint := _(rsAppName) + scHintSeparator + FEngine.CurrentDescription + scHintSeparator;
   lSavedUtc := FEngine.CurrentSavedUtc;
   if lSavedUtc > 0 then
   begin
-    lHint := lHint + Format(rsHintLastSave, [FormatLocalTime(lSavedUtc)]);
+    lHint := lHint + Format(_(rsHintLastSave), [FormatLocalTime(lSavedUtc)]);
   end
   else
   begin
-    lHint := lHint + rsHintNoSave;
+    lHint := lHint + _(rsHintNoSave);
   end;
   if not FEngine.SessionActive then
   begin
-    lHint := lHint + scHintSeparator + rsHintSuspended;
+    lHint := lHint + scHintSeparator + _(rsHintSuspended);
   end
   else if FEngine.Paused then
   begin
-    lHint := lHint + scHintSeparator + rsHintPaused;
+    lHint := lHint + scHintSeparator + _(rsHintPaused);
   end;
   // TTrayIcon kapt zelf af op de 127 tekens van NOTIFYICONDATA.szTip.
   if FTrayIcon.Hint <> lHint then
@@ -428,7 +467,7 @@ begin
   except
     on E: Exception do
     begin
-      FLog.Error(rsLogStartupError, [FSettings.FileName, E.Message]);
+      FLog.Error(_(rsLogStartupError), [FSettings.FileName, E.Message]);
     end;
   end;
 end;
@@ -472,7 +511,7 @@ begin
     exit;
   if not FStore.TryGetLayout(FMenuKeys[lIndex], lLayout) then
     exit;
-  if Application.MessageBox(PChar(Format(rsConfirmDelete, [lLayout.Description])), PChar(rsAppName), MB_YESNO or MB_ICONQUESTION) <> IDYES then
+  if Application.MessageBox(PChar(Format(_(rsConfirmDelete), [lLayout.Description])), PChar(_(rsAppName)), MB_YESNO or MB_ICONQUESTION) <> IDYES then
     exit;
   FEngine.DeleteLayout(lLayout.Key);
 end;
@@ -494,6 +533,8 @@ begin
       SaveSettings;
       FLog.Enabled := FSettings.LoggingEnabled;
       FEngine.ApplySettings;
+      ApplyUiPreferences;
+      UpdateTrayHint;
     end;
   finally
     FIsSettingsOpen := False;
@@ -507,8 +548,8 @@ begin
   except
     on E: Exception do
     begin
-      FLog.Error(rsLogAutostartError, [E.Message]);
-      HandleEngineNotify(Self, TNotifyKind.Warning, rsAppName, Format(rsLogAutostartError, [E.Message]));
+      FLog.Error(_(rsLogAutostartError), [E.Message]);
+      HandleEngineNotify(Self, TNotifyKind.Warning, _(rsAppName), Format(_(rsLogAutostartError), [E.Message]));
     end;
   end;
 end;
@@ -517,7 +558,7 @@ procedure TTrayForm.HandleOpenLog(Sender: TObject);
 begin
   if not FileExists(FLog.FileName) then
   begin
-    HandleEngineNotify(Self, TNotifyKind.Info, rsAppName, Format(rsNoLogFile, [FLog.FileName]));
+    HandleEngineNotify(Self, TNotifyKind.Info, _(rsAppName), Format(_(rsNoLogFile), [FLog.FileName]));
     exit;
   end;
   ShellExecute(0, scOpenVerb, PChar(FLog.FileName), nil, nil, SW_SHOWNORMAL);
@@ -555,7 +596,7 @@ begin
   // Een tray-app zonder venster hoort geen foutdialogen te tonen: alleen loggen.
   if FLog <> nil then
   begin
-    FLog.Error(rsLogUnhandled, [E.Message, E.ClassName]);
+    FLog.Error(_(rsLogUnhandled), [E.Message, E.ClassName]);
   end;
 end;
 

@@ -20,5 +20,7 @@ configuration and restores them when that configuration returns. The house rules
   (`installer\*.iss`, Inno Setup 6) and the MSI (`installer\*.wxs`, WiX 5, not 6+). Never change the Inno `AppId` or
   the MSI `UpgradeCode`. GitHub: mvanrijnen/DesktopIconKeeper (MIT, issues and discussions on).
 - Everything on GitHub is **English**: README, `docs\*.md` (update the matching doc with every feature), issues,
-  commit messages, release notes. The app's UI strings stay Dutch. Every change gets an issue, closed from the
+  commit messages, release notes. The app UI is Dutch (source) + English: every resourcestring use goes through
+  `_()` (`IconKeeper.Core.Lang`), translations in `lang\en.po`; run `python tools\i18n.py update` and `check` after
+  changing texts. Theme (system/light/dark) via VCL styles in `styles\` (`IconKeeper.UI.Theme`). Every change gets an issue, closed from the
   commit (`Fixes #n`); commits I write are authored `Claude <noreply@anthropic.com>` with the user as co-author.

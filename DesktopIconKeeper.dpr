@@ -1,4 +1,4 @@
-﻿program DesktopIconKeeper;
+program DesktopIconKeeper;
 
 { Tray-applicatie die per schermconfiguratie de posities van de bureaublad-
   iconen onthoudt en ze terugzet zodra die configuratie terugkomt. }
@@ -13,11 +13,13 @@ uses
   IconKeeper.Core.DesktopShell in 'src\core\IconKeeper.Core.DesktopShell.pas',
   IconKeeper.Core.DisplayConfig in 'src\core\IconKeeper.Core.DisplayConfig.pas',
   IconKeeper.Core.Engine in 'src\core\IconKeeper.Core.Engine.pas',
+  IconKeeper.Core.Lang in 'src\core\IconKeeper.Core.Lang.pas',
   IconKeeper.Core.Log in 'src\core\IconKeeper.Core.Log.pas',
   IconKeeper.Data.Files in 'src\data\IconKeeper.Data.Files.pas',
   IconKeeper.Data.Layouts in 'src\data\IconKeeper.Data.Layouts.pas',
   IconKeeper.Data.Settings in 'src\data\IconKeeper.Data.Settings.pas',
   IconKeeper.UI.SettingsForm in 'src\ui\IconKeeper.UI.SettingsForm.pas',
+  IconKeeper.UI.Theme in 'src\ui\IconKeeper.UI.Theme.pas',
   IconKeeper.UI.TrayForm in 'src\ui\IconKeeper.UI.TrayForm.pas';
 
 const

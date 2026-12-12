@@ -1,0 +1,382 @@
+# English UI texts for DesktopIconKeeper. The msgid is the Dutch source text.
+# Maintained with tools/i18n.py (update/check); embedded via DesktopIconKeeper.Version.rc.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: en\n"
+
+#: IconKeeper.Core.Engine
+msgid "  nieuw: %s (%d,%d)"
+msgstr "  new: %s (%d,%d)"
+
+#: IconKeeper.Core.Engine
+msgid "  verplaatst: %s (%d,%d) -> (%d,%d)"
+msgstr "  moved: %s (%d,%d) -> (%d,%d)"
+
+#: IconKeeper.Core.Engine
+msgid "  weg: %s"
+msgstr "  gone: %s"
+
+#: IconKeeper.Core.DisplayConfig
+msgid " (primair)"
+msgstr " (main)"
+
+#: IconKeeper.Core.Engine
+msgid "%d iconen opgeslagen voor %s."
+msgstr "%d icons saved for %s."
+
+#: IconKeeper.Core.Engine
+msgid "%d verplaatst, %d nieuw, %d weg"
+msgstr "%d moved, %d new, %d gone"
+
+#: IconKeeper.UI.SettingsForm
+msgid "%s moet een geheel getal tussen %d en %d zijn."
+msgstr "%s must be a whole number between %d and %d."
+
+#: IconKeeper.Core.Engine
+msgid "%s; rustperiode %d ms (%s)."
+msgstr "%s; settle delay %d ms (%s)."
+
+#: IconKeeper.UI.TrayForm
+msgid "(geen)"
+msgstr "(none)"
+
+#: IconKeeper.Core.Engine
+msgid "aan"
+msgstr "on"
+
+#: IconKeeper.UI.TrayForm
+msgid "Afsluiten"
+msgstr "Exit"
+
+#: IconKeeper.UI.SettingsForm
+msgid "Annuleren"
+msgstr "Cancel"
+
+#: IconKeeper.UI.TrayForm
+msgid "Automatisch bewaken"
+msgstr "Watch automatically"
+
+#: IconKeeper.Core.Engine
+msgid "Automatisch schikken staat aan"
+msgstr "Auto arrange is on"
+
+#: IconKeeper.Core.Engine
+msgid "Automatisch schikken staat aan; herstel overgeslagen."
+msgstr "Auto arrange is on; restore skipped."
+
+#: IconKeeper.Core.Engine
+msgid "automatisch, %s"
+msgstr "automatic, %s"
+
+#: IconKeeper.Core.Engine
+msgid "Automatische detectie gepauzeerd."
+msgstr "Automatic watching turned off."
+
+#: IconKeeper.Core.Engine
+msgid "Automatische detectie hervat."
+msgstr "Automatic watching turned on."
+
+#: IconKeeper.UI.SettingsForm
+msgid "Balloon-meldingen tonen"
+msgstr "Show balloon notifications"
+
+#: IconKeeper.Core.Engine
+msgid "Bureaublad hersteld"
+msgstr "Desktop restored"
+
+#: IconKeeper.Core.Engine
+msgid "Configuratie gewijzigd naar: %s  [%s]"
+msgstr "Configuration changed to: %s  [%s]"
+
+#: IconKeeper.UI.SettingsForm
+msgid "Controle-wachttijd na herstel (ms)"
+msgstr "Verify delay after a restore (ms)"
+
+#: IconKeeper.Core.DesktopShell
+msgid "De bureaublad-view van Explorer is niet gevonden."
+msgstr "The Explorer desktop view was not found."
+
+#: IconKeeper.UI.TrayForm
+msgid "DesktopIconKeeper"
+msgstr "DesktopIconKeeper"
+
+#: IconKeeper.UI.SettingsForm
+msgid "DesktopIconKeeper - Instellingen"
+msgstr "DesktopIconKeeper - Settings"
+
+#: IconKeeper.UI.TrayForm
+msgid "DesktopIconKeeper gestopt."
+msgstr "DesktopIconKeeper stopped."
+
+#: IconKeeper.Core.Engine
+msgid "Detectie"
+msgstr "Detection"
+
+#: IconKeeper.UI.SettingsForm
+msgid "Detectie-interval (ms)"
+msgstr "Detection interval (ms)"
+
+#: IconKeeper.UI.SettingsForm
+msgid "Donker"
+msgstr "Dark"
+
+#: IconKeeper.Core.Engine
+msgid "eerste snapshot"
+msgstr "first snapshot"
+
+#: IconKeeper.Core.Engine
+msgid "Engine gestart; configuratie: %s  [%s]"
+msgstr "Engine started; configuration: %s  [%s]"
+
+#: IconKeeper.Core.Engine
+msgid "Er is nog geen indeling opgeslagen voor %s."
+msgstr "No layout has been saved yet for %s."
+
+#: IconKeeper.UI.TrayForm
+msgid "Er is nog geen logbestand (%s)."
+msgstr "There is no log file yet (%s)."
+
+#: IconKeeper.Core.Engine
+msgid "Er zijn geen bureaublad-iconen gevonden."
+msgstr "No desktop icons were found."
+
+#: IconKeeper.Core.Engine
+msgid "Explorer heeft nog %d icoon/iconen verschoven; nieuwe poging."
+msgstr "Explorer moved %d more icon(s); trying again."
+
+#: IconKeeper.Core.Engine
+msgid "Explorer is herstart"
+msgstr "Explorer restarted"
+
+#: IconKeeper.Core.Engine
+msgid "Geen indeling"
+msgstr "No layout"
+
+#: IconKeeper.Core.Engine
+msgid "Geen indeling voor de exacte opstelling; die van een opstelling met schermen tot %d px verschoven gebruikt (%s), posities per scherm omgerekend."
+msgstr "No layout for the exact configuration; using the one of a configuration with displays shifted by up to %d px (%s), positions converted per display."
+
+#: IconKeeper.Core.Engine
+msgid "Geen opgeslagen indeling voor deze configuratie; de huidige indeling wordt de basis."
+msgstr "No saved layout for this configuration; the current layout becomes the basis."
+
+#: IconKeeper.UI.TrayForm
+msgid "Gepauzeerd"
+msgstr "Paused"
+
+#: IconKeeper.Core.Engine
+msgid "handmatig"
+msgstr "manual"
+
+#: IconKeeper.Core.Engine
+msgid "Herstel onvolledig"
+msgstr "Restore incomplete"
+
+#: IconKeeper.UI.TrayForm
+msgid "Herstellen"
+msgstr "Restore"
+
+#: IconKeeper.Core.Engine
+msgid "Herstelpoging %d/%d: %d verplaatst, %d al goed, %d niet meer aanwezig (uitlijnen op raster: %s)."
+msgstr "Restore attempt %d/%d: %d moved, %d already in place, %d no longer present (align to grid: %s)."
+
+#: IconKeeper.UI.TrayForm
+msgid "Indeling \"%s\" verwijderen?"
+msgstr "Delete layout \"%s\"?"
+
+#: IconKeeper.Core.Engine
+msgid "Indeling bevestigd na %d poging(en); in totaal %d icoon/iconen verplaatst."
+msgstr "Layout confirmed after %d attempt(s); %d icon(s) moved in total."
+
+#: IconKeeper.Core.Engine
+msgid "Indeling opgeslagen"
+msgstr "Layout saved"
+
+#: IconKeeper.Core.Engine
+msgid "Indeling opgeslagen (%s): %d iconen; %s."
+msgstr "Layout saved (%s): %d icons; %s."
+
+#: IconKeeper.Core.Engine
+msgid "Indeling van de verschoven opstelling vervangen: %s"
+msgstr "Layout of the shifted configuration replaced: %s"
+
+#: IconKeeper.Core.Engine
+msgid "Indeling verwijderd: %s  [%s]"
+msgstr "Layout deleted: %s  [%s]"
+
+#: IconKeeper.Core.Engine
+msgid "Indeling voor %s teruggezet (%d icoon/iconen)."
+msgstr "Layout for %s restored (%d icon(s))."
+
+#: IconKeeper.Data.Layouts
+msgid "Indelingenbestand %s is geen geldig JSON-object."
+msgstr "Layouts file %s is not a valid JSON object."
+
+#: IconKeeper.UI.TrayForm
+msgid "Instellingen..."
+msgstr "Settings..."
+
+#: IconKeeper.Data.Settings
+msgid "Instellingenbestand %s is geen geldig JSON-object."
+msgstr "Settings file %s is not a valid JSON object."
+
+#: IconKeeper.UI.TrayForm
+msgid "Kan %s niet lezen: %s"
+msgstr "Cannot read %s: %s"
+
+#: IconKeeper.Core.Autostart
+msgid "Kan registersleutel HKCU\\%s niet openen."
+msgstr "Cannot open registry key HKCU\\%s."
+
+#: IconKeeper.UI.TrayForm
+msgid "Laatste save: %s"
+msgstr "Last saved: %s"
+
+#: IconKeeper.UI.SettingsForm
+msgid "Licht"
+msgstr "Light"
+
+#: IconKeeper.UI.SettingsForm
+msgid "Logbestand bijhouden"
+msgstr "Keep a log file"
+
+#: IconKeeper.UI.TrayForm
+msgid "Logbestand openen"
+msgstr "Open log file"
+
+#: IconKeeper.UI.TrayForm
+msgid "losgekoppeld"
+msgstr "disconnected"
+
+#: IconKeeper.UI.SettingsForm
+msgid "Marge verschoven scherm (px)"
+msgstr "Shifted display margin (px)"
+
+#: IconKeeper.UI.SettingsForm
+msgid "Maximaal aantal herstelpogingen"
+msgstr "Maximum restore attempts"
+
+#: IconKeeper.Core.Engine
+msgid "Na %d poging(en) staan nog %d icoon/iconen anders dan opgeslagen."
+msgstr "After %d attempt(s), %d icon(s) are still not where they were saved."
+
+#: IconKeeper.Core.Engine
+msgid "Na %d poging(en) wijken nog %d icoon/iconen af; herstel gestopt."
+msgstr "After %d attempt(s), %d icon(s) still differ; restore stopped."
+
+#: IconKeeper.Core.Engine
+msgid "Niets opgeslagen"
+msgstr "Nothing saved"
+
+#: IconKeeper.UI.TrayForm
+msgid "Nog geen indeling opgeslagen"
+msgstr "No layout saved yet"
+
+#: IconKeeper.Core.Engine
+msgid "Nu herstellen"
+msgstr "Restore now"
+
+#: IconKeeper.UI.TrayForm
+msgid "Nu herstellen (huidige configuratie)"
+msgstr "Restore now (current configuration)"
+
+#: IconKeeper.Core.Engine
+msgid "Nu opslaan"
+msgstr "Save now"
+
+#: IconKeeper.UI.TrayForm
+msgid "Nu opslaan (huidige configuratie)"
+msgstr "Save now (current configuration)"
+
+#: IconKeeper.UI.SettingsForm
+msgid "OK"
+msgstr "OK"
+
+#: IconKeeper.UI.TrayForm
+msgid "Onverwachte fout: %s (%s)"
+msgstr "Unexpected error: %s (%s)"
+
+#: IconKeeper.UI.TrayForm
+msgid "Opgeslagen indelingen"
+msgstr "Saved layouts"
+
+#: IconKeeper.UI.SettingsForm
+msgid "Rustperiode na wissel (ms)"
+msgstr "Settle delay after a change (ms)"
+
+#: IconKeeper.Core.Engine
+msgid "Schermconfiguratie gewijzigd"
+msgstr "Display configuration changed"
+
+#: IconKeeper.Core.Engine
+msgid "schermen verschoven"
+msgstr "displays shifted"
+
+#: IconKeeper.Core.Engine
+msgid "Sessie inactief (%s); opslaan gepauzeerd."
+msgstr "Session inactive (%s); saving paused."
+
+#: IconKeeper.UI.TrayForm
+msgid "Sessie ontgrendeld"
+msgstr "Session unlocked"
+
+#: IconKeeper.UI.TrayForm
+msgid "Sessie opnieuw verbonden"
+msgstr "Session reconnected"
+
+#: IconKeeper.UI.TrayForm
+msgid "Sessie vergrendeld/losgekoppeld"
+msgstr "Session locked/disconnected"
+
+#: IconKeeper.UI.TrayForm
+msgid "Starten met Windows"
+msgstr "Start with Windows"
+
+#: IconKeeper.UI.TrayForm
+msgid "Starten met Windows wijzigen mislukt: %s"
+msgstr "Changing start with Windows failed: %s"
+
+#: IconKeeper.UI.SettingsForm
+msgid "Systeem"
+msgstr "System"
+
+#: IconKeeper.UI.SettingsForm
+msgid "Taal"
+msgstr "Language"
+
+#: IconKeeper.UI.TrayForm
+msgid "TaskbarCreated ontvangen: tray-icoon opnieuw toegevoegd."
+msgstr "TaskbarCreated received: tray icon added again."
+
+#: IconKeeper.Core.Engine
+msgid "Te veel fouten achter elkaar; terug naar bewaken."
+msgstr "Too many errors in a row; back to watching."
+
+#: IconKeeper.UI.SettingsForm
+msgid "Thema"
+msgstr "Theme"
+
+#: IconKeeper.Core.Engine
+msgid "uit"
+msgstr "off"
+
+#: IconKeeper.UI.TrayForm
+msgid "vergrendeld"
+msgstr "locked"
+
+#: IconKeeper.UI.TrayForm
+msgid "Verwijderen"
+msgstr "Delete"
+
+#: IconKeeper.UI.TrayForm
+msgid "WM_DISPLAYCHANGE"
+msgstr "WM_DISPLAYCHANGE"
+
+#: IconKeeper.UI.TrayForm
+msgid "WM_DPICHANGED"
+msgstr "WM_DPICHANGED"
+
+#: IconKeeper.Core.Engine
+msgid "Zet \"Automatisch schikken\" uit (rechtsklik op het bureaublad > Beeld) om indelingen te kunnen herstellen."
+msgstr "Turn off \"Auto arrange icons\" (right-click the desktop > View) so layouts can be restored."

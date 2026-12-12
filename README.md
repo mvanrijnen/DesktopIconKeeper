@@ -25,10 +25,10 @@ configuration returns.
   locked or disconnected.
 - **By hand** through the tray menu: save, restore, restore or delete a saved layout, or turn watching
   off for a while.
+- **English or Dutch, light or dark:** follows the Windows language and app mode, or pick one in the
+  settings.
 - **Lightweight:** one exe, no .NET or other runtimes, no administrator rights needed. Data is stored
   as readable JSON in `%APPDATA%\DesktopIconKeeper`.
-
-The app's user interface is in Dutch.
 
 ## Installation
 
@@ -49,8 +49,7 @@ More, such as silent installs and updating: [docs/installation.md](docs/installa
 ## Getting started
 
 1. Start DesktopIconKeeper. An icon appears in the notification area (next to the clock).
-2. Right-click it and turn on **Starten met Windows** (start with Windows); the setup.exe already does
-   that for you.
+2. Right-click it and turn on **Start with Windows**; the setup.exe already does that for you.
 3. Arrange your icons the way you want them. The tool saves the layout within a few seconds.
 4. Do the same in every other configuration you use (for example over RDP or docked).
 
@@ -69,7 +68,7 @@ From then on it puts the icons back by itself on every change.
 ## Feedback
 
 Found a bug or have an idea? Open an [issue](https://github.com/mvanrijnen/DesktopIconKeeper/issues)
-(for a bug, turn on **Logbestand bijhouden** (keep a log file) in the settings and attach the log), or
+(for a bug, turn on **Keep a log file** in the settings and attach the log), or
 start a [discussion](https://github.com/mvanrijnen/DesktopIconKeeper/discussions).
 
 ## License

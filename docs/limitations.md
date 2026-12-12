@@ -24,7 +24,7 @@
 - **`WM_DPICHANGED`** does not reach a hidden window for every monitor. A DPI change is then noticed on
   the next timer tick (the DPI is part of the key).
 - **Deleting the layout of the current configuration.** The tool saves the current layout again on the
-  next tick, unless **Automatisch bewaken** (watch automatically) is off.
+  next tick, unless **Watch automatically** is off.
 - **Roaming.** `%APPDATA%` roams with the user profile. Layouts of different machines therefore end up
   in the same file; they only collide when the monitor setup is identical.
 - **One instance per session** (`Local\` mutex). Every signed-in user, also over RDP, gets their own

@@ -62,7 +62,6 @@ type
     FTimer: TTimer;
     FState: TEngineState;
     FCurrentKey: string;
-    FCurrentDescription: string;
     FCurrentConfiguration: TDisplayConfiguration;
     FDeadline: UInt64;
     FRestoreAttempts: Integer;
@@ -78,6 +77,7 @@ type
     function GetPaused: Boolean;
     procedure SetPaused(const AValue: Boolean);
     function GetCurrentSavedUtc: TDateTime;
+    function GetCurrentDescription: string;
     function GetCurrentLayoutKey: string;
     function FindCurrentLayout(out ALayout: TLayoutSnapshot; out AShift: Integer): Boolean;
     procedure LogShiftedLayout(const ALayout: TLayoutSnapshot; const AShift: Integer);
@@ -133,7 +133,7 @@ type
     /// <summary>Sleutel van de huidige configuratie.</summary>
     property CurrentKey: string read FCurrentKey;
     /// <summary>Leesbare omschrijving van de huidige configuratie.</summary>
-    property CurrentDescription: string read FCurrentDescription;
+    property CurrentDescription: string read GetCurrentDescription;
     /// <summary>UTC-tijd van de snapshot voor de huidige configuratie; 0 als die er niet is.</summary>
     property CurrentSavedUtc: TDateTime read GetCurrentSavedUtc;
     /// <summary>Sleutel van de opgeslagen indeling die bij de huidige configuratie hoort (exact of binnen
@@ -152,6 +152,7 @@ type
 implementation
 
 uses
+  IconKeeper.Core.Lang,
   Winapi.Windows,
   System.Generics.Collections,
   System.Generics.Defaults,
@@ -270,7 +271,7 @@ begin
         Inc(lAdded);
         if ALog <> nil then
         begin
-          ALog.Info(rsLogItemAdded, [lIcon.DisplayName, lIcon.Position.X, lIcon.Position.Y]);
+          ALog.Info(_(rsLogItemAdded), [lIcon.DisplayName, lIcon.Position.X, lIcon.Position.Y]);
         end;
       end
       else if lPosition <> lIcon.Position then
@@ -278,7 +279,7 @@ begin
         Inc(lMoved);
         if ALog <> nil then
         begin
-          ALog.Info(rsLogItemMoved, [lIcon.DisplayName, lPosition.X, lPosition.Y, lIcon.Position.X, lIcon.Position.Y]);
+          ALog.Info(_(rsLogItemMoved), [lIcon.DisplayName, lPosition.X, lPosition.Y, lIcon.Position.X, lIcon.Position.Y]);
         end;
       end;
     end;
@@ -289,7 +290,7 @@ begin
         Inc(lRemoved);
         if ALog <> nil then
         begin
-          ALog.Info(rsLogItemRemoved, [lIcon.DisplayName]);
+          ALog.Info(_(rsLogItemRemoved), [lIcon.DisplayName]);
         end;
       end;
     end;
@@ -297,7 +298,7 @@ begin
     FreeAndNil(lNew);
     FreeAndNil(lOld);
   end;
-  ASummary := Format(rsChangeSummary, [lMoved, lAdded, lRemoved]);
+  ASummary := Format(_(rsChangeSummary), [lMoved, lAdded, lRemoved]);
   Result := (lMoved + lAdded + lRemoved) > 0;
 end;
 
@@ -340,12 +341,12 @@ begin
   FSettings.Paused := AValue;
   if AValue then
   begin
-    FLog.Info(rsLogPaused);
+    FLog.Info(_(rsLogPaused));
     EnterMonitoring;
   end
   else
   begin
-    FLog.Info(rsLogResumedDetection);
+    FLog.Info(_(rsLogResumedDetection));
     UpdateConfiguration;
     // Eerst een rustperiode: de gebruiker heeft net iets gedaan, leg dat niet halverwege vast.
     EnterCooldown;
@@ -363,6 +364,12 @@ begin
   begin
     Result := lLayout.SavedUtc;
   end;
+end;
+
+function TDetectionEngine.GetCurrentDescription: string;
+begin
+  // Steeds opnieuw opbouwen: de omschrijving volgt zo een taalwissel.
+  Result := FCurrentConfiguration.BuildDescription;
 end;
 
 function TDetectionEngine.GetCurrentLayoutKey: string;
@@ -421,14 +428,14 @@ procedure TDetectionEngine.LogShiftedLayout(const ALayout: TLayoutSnapshot; cons
 begin
   if not SameStr(ALayout.Key, FCurrentKey) then
   begin
-    FLog.Info(rsLogShifted, [AShift, ALayout.Key]);
+    FLog.Info(_(rsLogShifted), [AShift, ALayout.Key]);
   end;
 end;
 
 procedure TDetectionEngine.Start;
 begin
   UpdateConfiguration;
-  FLog.Info(rsLogStarted, [FCurrentDescription, FCurrentKey]);
+  FLog.Info(_(rsLogStarted), [CurrentDescription, FCurrentKey]);
   // Bij het starten niet herstellen: Explorer kan bij het aanmelden nog bezig zijn,
   // en wat er nu staat is wat de gebruiker het laatst zag. Wel eerst even rust.
   EnterCooldown;
@@ -443,7 +450,7 @@ end;
 
 procedure TDetectionEngine.HandleTimer(Sender: TObject);
 begin
-  RunGuarded(rsContextTick, ProcessTick);
+  RunGuarded(_(rsContextTick), ProcessTick);
 end;
 
 procedure TDetectionEngine.RunGuarded(const AContext: string; const AAction: TProc);
@@ -466,7 +473,7 @@ begin
         begin
           if FConsecutiveErrors >= cMaxConsecutiveErrors then
           begin
-            FLog.Warning(rsLogTooManyErrors);
+            FLog.Warning(_(rsLogTooManyErrors));
             FConsecutiveErrors := 0;
             EnterCooldown;
           end
@@ -505,7 +512,7 @@ begin
     end
     else
     begin
-      BeginSettle(rsReasonKeyChanged);
+      BeginSettle(_(rsReasonKeyChanged));
     end;
     exit;
   end;
@@ -558,10 +565,9 @@ begin
   lIsFirst := FCurrentKey = '';
   FCurrentKey := lKey;
   FCurrentConfiguration := lConfiguration;
-  FCurrentDescription := lConfiguration.BuildDescription;
   if not lIsFirst then
   begin
-    FLog.Info(rsLogConfigurationChanged, [FCurrentDescription, FCurrentKey]);
+    FLog.Info(_(rsLogConfigurationChanged), [CurrentDescription, FCurrentKey]);
   end;
 end;
 
@@ -586,7 +592,7 @@ begin
   FMovedInCycle := 0;
   SetDeadline(FSettings.SettleDelayMs);
   UpdateTimerInterval;
-  FLog.Info(rsLogSettle, [AReason, FSettings.SettleDelayMs, FCurrentDescription]);
+  FLog.Info(_(rsLogSettle), [AReason, FSettings.SettleDelayMs, CurrentDescription]);
 end;
 
 procedure TDetectionEngine.FinishSettle;
@@ -596,7 +602,7 @@ var
 begin
   if not FindCurrentLayout(lLayout, lShift) then
   begin
-    FLog.Info(rsLogNoSnapshot);
+    FLog.Info(_(rsLogNoSnapshot));
     EnterMonitoring;
     exit;
   end;
@@ -613,23 +619,23 @@ begin
   lFlags := FShell.ReadViewFlags;
   if lFlags.IsAutoArrange then
   begin
-    FLog.Warning(rsLogAutoArrange);
-    DoNotify(TNotifyKind.Warning, rsNotifyAutoArrangeTitle, rsNotifyAutoArrangeText);
+    FLog.Warning(_(rsLogAutoArrange));
+    DoNotify(TNotifyKind.Warning, _(rsNotifyAutoArrangeTitle), _(rsNotifyAutoArrangeText));
     EnterCooldown;
     exit;
   end;
   if lFlags.IsSnapToGrid then
   begin
-    lSnap := rsYes;
+    lSnap := _(rsYes);
   end
   else
   begin
-    lSnap := rsNo;
+    lSnap := _(rsNo);
   end;
   Inc(FRestoreAttempts);
   lResult := FShell.ApplyPositions(ALayout.Icons);
   Inc(FMovedInCycle, lResult.Moved);
-  FLog.Info(rsLogRestoreAttempt, [FRestoreAttempts, FSettings.MaxRestoreAttempts, lResult.Moved, lResult.Unchanged, lResult.Missing, lSnap]);
+  FLog.Info(_(rsLogRestoreAttempt), [FRestoreAttempts, FSettings.MaxRestoreAttempts, lResult.Moved, lResult.Unchanged, lResult.Missing, lSnap]);
   FState := TEngineState.Verifying;
   SetDeadline(FSettings.VerifyDelayMs);
   UpdateTimerInterval;
@@ -649,22 +655,22 @@ begin
   lDrift := CountDrift(lLayout.Icons, FShell.ReadIcons);
   if lDrift = 0 then
   begin
-    FLog.Info(rsLogVerified, [FRestoreAttempts, FMovedInCycle]);
+    FLog.Info(_(rsLogVerified), [FRestoreAttempts, FMovedInCycle]);
     if FMovedInCycle > 0 then
     begin
-      DoNotify(TNotifyKind.Info, rsNotifyRestoredTitle, Format(rsNotifyRestoredText, [FCurrentDescription, FMovedInCycle]));
+      DoNotify(TNotifyKind.Info, _(rsNotifyRestoredTitle), Format(_(rsNotifyRestoredText), [CurrentDescription, FMovedInCycle]));
     end;
     EnterCooldown;
     exit;
   end;
   if FRestoreAttempts < FSettings.MaxRestoreAttempts then
   begin
-    FLog.Info(rsLogDrift, [lDrift]);
+    FLog.Info(_(rsLogDrift), [lDrift]);
     PerformRestore(lLayout);
     exit;
   end;
-  FLog.Warning(rsLogGivenUp, [FRestoreAttempts, lDrift]);
-  DoNotify(TNotifyKind.Warning, rsNotifyPartialTitle, Format(rsNotifyPartialText, [FRestoreAttempts, lDrift]));
+  FLog.Warning(_(rsLogGivenUp), [FRestoreAttempts, lDrift]);
+  DoNotify(TNotifyKind.Warning, _(rsNotifyPartialTitle), Format(_(rsNotifyPartialText), [FRestoreAttempts, lDrift]));
   EnterCooldown;
 end;
 
@@ -706,14 +712,14 @@ begin
     begin
       if SameStr(lLayout.Key, lKey) then
         exit;
-      lSummary := rsShiftedSummary;
+      lSummary := _(rsShiftedSummary);
     end;
   end
   else
   begin
-    lSummary := rsFirstSnapshot;
+    lSummary := _(rsFirstSnapshot);
   end;
-  StoreIcons(lIcons, Format(rsReasonAutomatic, [lSummary]));
+  StoreIcons(lIcons, Format(_(rsReasonAutomatic), [lSummary]));
 end;
 
 procedure TDetectionEngine.StoreIcons(const AIcons: TArray<TDesktopIcon>; const AReason: string);
@@ -725,16 +731,16 @@ begin
   if FindCurrentLayout(lLayout, lShift) and not SameStr(lLayout.Key, FCurrentKey) then
   begin
     FStore.DeleteLayout(lLayout.Key);
-    FLog.Info(rsLogReplaced, [lLayout.Key]);
+    FLog.Info(_(rsLogReplaced), [lLayout.Key]);
   end;
-  FStore.StoreLayout(FCurrentKey, FCurrentDescription, AIcons);
+  FStore.StoreLayout(FCurrentKey, CurrentDescription, AIcons);
   FStore.Save;
-  FLog.Info(rsLogSaved, [FCurrentDescription, Length(AIcons), AReason]);
+  FLog.Info(_(rsLogSaved), [CurrentDescription, Length(AIcons), AReason]);
 end;
 
 procedure TDetectionEngine.SaveNow;
 begin
-  RunGuarded(rsContextSave, ExecuteSaveNow);
+  RunGuarded(_(rsContextSave), ExecuteSaveNow);
 end;
 
 procedure TDetectionEngine.ExecuteSaveNow;
@@ -745,18 +751,18 @@ begin
   lIcons := FShell.ReadIcons;
   if Length(lIcons) = 0 then
   begin
-    DoNotify(TNotifyKind.Warning, rsNotifyNoIconsTitle, rsNotifyNoIconsText);
+    DoNotify(TNotifyKind.Warning, _(rsNotifyNoIconsTitle), _(rsNotifyNoIconsText));
     exit;
   end;
-  StoreIcons(lIcons, rsReasonManual);
+  StoreIcons(lIcons, _(rsReasonManual));
   // Handmatig opslaan = de gebruiker is tevreden; een lopend herstel heeft geen zin meer.
   EnterMonitoring;
-  DoNotify(TNotifyKind.Info, rsNotifySavedTitle, Format(rsNotifySavedText, [Length(lIcons), FCurrentDescription]));
+  DoNotify(TNotifyKind.Info, _(rsNotifySavedTitle), Format(_(rsNotifySavedText), [Length(lIcons), CurrentDescription]));
 end;
 
 procedure TDetectionEngine.RestoreNow;
 begin
-  RunGuarded(rsContextRestore, ExecuteRestoreNow);
+  RunGuarded(_(rsContextRestore), ExecuteRestoreNow);
 end;
 
 procedure TDetectionEngine.ExecuteRestoreNow;
@@ -767,7 +773,7 @@ begin
   UpdateConfiguration;
   if not FindCurrentLayout(lLayout, lShift) then
   begin
-    DoNotify(TNotifyKind.Warning, rsNotifyNoSnapshotTitle, Format(rsNotifyNoSnapshotText, [FCurrentDescription]));
+    DoNotify(TNotifyKind.Warning, _(rsNotifyNoSnapshotTitle), Format(_(rsNotifyNoSnapshotText), [CurrentDescription]));
     exit;
   end;
   LogShiftedLayout(lLayout, lShift);
@@ -784,7 +790,7 @@ begin
     exit;
   FStore.DeleteLayout(AKey);
   FStore.Save;
-  FLog.Info(rsLogDeleted, [lLayout.Description, AKey]);
+  FLog.Info(_(rsLogDeleted), [lLayout.Description, AKey]);
   DoStatusChanged;
 end;
 
@@ -807,7 +813,7 @@ end;
 procedure TDetectionEngine.NotifySessionSuspended(const AReason: string);
 begin
   FIsSessionActive := False;
-  FLog.Info(rsLogSuspended, [AReason]);
+  FLog.Info(_(rsLogSuspended), [AReason]);
   EnterMonitoring;
   DoStatusChanged;
 end;
@@ -821,7 +827,7 @@ end;
 procedure TDetectionEngine.NotifyShellRestarted;
 begin
   FShell.ResetView;
-  NotifyDisplayChange(rsReasonShellRestarted);
+  NotifyDisplayChange(_(rsReasonShellRestarted));
 end;
 
 procedure TDetectionEngine.SetDeadline(const ADelayMs: Integer);
