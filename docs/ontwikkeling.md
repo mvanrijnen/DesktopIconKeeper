@@ -37,6 +37,10 @@ tools\make-release.ps1              # Release-build + zip, setup.exe en msi in .
 tools\make-release.ps1 -Publish     # idem, en daarna een GitHub-release v<versie> met de bestanden
 ```
 
+Elke feature of fout krijgt een issue. De release-notes noemen onder **Opgeloste punten** vanzelf
+alle issues die sinds de vorige release als afgerond (`completed`) zijn gesloten. Sluit een issue dus
+met "Close as completed" zodra het in `main` staat, en vóór de release.
+
 Benodigd:
 
 - Inno Setup 6: `winget install JRSoftware.InnoSetup`

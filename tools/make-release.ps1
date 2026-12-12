@@ -79,8 +79,20 @@ $sums | ForEach-Object { Write-Output "SHA-256: $_" }
 
 if ($Publish) {
   $tag = "v$version"
+  # Opgeloste punten: de issues die sinds de vorige release als afgerond zijn gesloten (bij de eerste release: alle).
+  $previous = (& gh release list --repo mvanrijnen/DesktopIconKeeper --limit 1 --exclude-drafts --json publishedAt --jq '.[0].publishedAt')
+  $search = 'reason:completed'
+  if ($previous) { $search += " closed:>$previous" }
+  $issues = (& gh issue list --repo mvanrijnen/DesktopIconKeeper --state closed --limit 500 --search $search --json number,title) | ConvertFrom-Json
+  if ($LASTEXITCODE -ne 0) { throw "gh issue list mislukt ($LASTEXITCODE)" }
+  $fixed = ''
+  if ($issues) {
+    $fixed = "## Opgeloste punten`n`n" + (($issues | Sort-Object number | ForEach-Object { "- #$($_.number) $($_.title)" }) -join "`n") + "`n"
+  }
   $text = @"
 $Notes
+
+$fixed
 
 ## Downloads
 
