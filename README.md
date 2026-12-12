@@ -33,6 +33,10 @@ The app's user interface is in Dutch.
 
 ## Installation
 
+[![Setup (.exe)](https://img.shields.io/github/v/release/mvanrijnen/DesktopIconKeeper?label=Setup%20(.exe)&logo=windows&color=0078D6)](https://github.com/mvanrijnen/DesktopIconKeeper/releases/latest)
+[![Setup (.msi)](https://img.shields.io/github/v/release/mvanrijnen/DesktopIconKeeper?label=Setup%20(.msi)&logo=windows&color=5C2D91)](https://github.com/mvanrijnen/DesktopIconKeeper/releases/latest)
+[![Portable (.zip)](https://img.shields.io/github/v/release/mvanrijnen/DesktopIconKeeper?label=Portable%20(.zip)&logo=files&color=2E7D32)](https://github.com/mvanrijnen/DesktopIconKeeper/releases/latest)
+
 Download the latest version from the [releases page](https://github.com/mvanrijnen/DesktopIconKeeper/releases):
 
 | File | When |
