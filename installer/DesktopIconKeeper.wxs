@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  WiX 5-bron voor de DesktopIconKeeper-MSI (per machine, Program Files; ook voor uitrol met Intune/GPO:
+  msiexec /i <msi> /qn). Gebouwd door tools\make-release.ps1, dat -d ProductVersion, FullVersion, StageDir en
+  LicenseRtf meegeeft.
+  ProductVersion: MSI kent alleen major.minor.build (major/minor <= 255, build <= 65535), dus yyyy.mm.dd.xxx wordt
+  yy.mm.xxx; xxx loopt door en wordt nooit teruggezet, dus elke nieuwe build is een hogere MSI-versie.
+  Starten met Windows zet elke gebruiker zelf aan in het tray-menu (HKCU\...\Run); bij verwijderen blijft die waarde
+  van andere gebruikers staan en wijst dan nergens meer heen (Windows slaat hem over).
+  Gebruikersdata (%APPDATA%\DesktopIconKeeper) blijft altijd staan.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
+  <!-- UpgradeCode nooit wijzigen: die verbindt upgrades. -->
+  <Package Name="DesktopIconKeeper" Manufacturer="mvanrijnen" Version="$(ProductVersion)" UpgradeCode="7033819C-8FD5-4055-B61D-8A16777A55F2" Scope="perMachine" Compressed="yes" Language="1033">
+    <SummaryInformation Description="DesktopIconKeeper $(FullVersion)" />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <!-- setup.exe (Inno Setup, installer\DesktopIconKeeper.iss) voor alle gebruikers installeert in dezelfde map;
+         twee installers die dezelfde bestanden beheren breken elkaars upgrades. Zijn verwijder-sleutel (AppId): -->
+    <Property Id="INNOSETUPINSTALLED">
+      <RegistrySearch Id="InnoSetupUninstallKey" Root="HKLM" Key="SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{C534FCD5-1CD8-4DCF-B1BF-BDE0A3AEA3CA}_is1" Name="UninstallString" Type="raw" Bitness="always64" />
+    </Property>
+    <Launch Condition="Installed OR NOT INNOSETUPINSTALLED" Message="DesktopIconKeeper is already installed with setup.exe. Uninstall that first (Settings &gt; Apps), or keep using setup.exe for updates." />
+
+    <Property Id="ARPPRODUCTICON" Value="AppIcon.exe" />
+    <Icon Id="AppIcon.exe" SourceFile="$(StageDir)\DesktopIconKeeper.exe" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/mvanrijnen/DesktopIconKeeper" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/mvanrijnen/DesktopIconKeeper/issues" />
+    <Property Id="ARPURLUPDATEINFO" Value="https://github.com/mvanrijnen/DesktopIconKeeper/releases" />
+    <Property Id="ARPCOMMENTS" Value="Version $(FullVersion)" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="DesktopIconKeeper" />
+    </StandardDirectory>
+
+    <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
+      <Component Id="DesktopIconKeeper.exe" Bitness="always64">
+        <File Id="DesktopIconKeeper.exe" Source="$(StageDir)\DesktopIconKeeper.exe" KeyPath="yes">
+          <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="DesktopIconKeeper" WorkingDirectory="INSTALLFOLDER" Advertise="yes" Icon="AppIcon.exe" />
+        </File>
+      </Component>
+      <Component Id="LICENSE" Bitness="always64">
+        <File Id="LICENSE" Source="$(StageDir)\LICENSE" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <!-- Een draaiende tray-app houdt de exe vast: sluit hem bij upgrade en verwijderen. -->
+    <util:CloseApplication Id="CloseTrayApp" Target="DesktopIconKeeper.exe" CloseMessage="yes" RebootPrompt="no" TerminateProcess="1" />
+
+    <Feature Id="Main" Title="DesktopIconKeeper" Level="1">
+      <ComponentGroupRef Id="AppFiles" />
+    </Feature>
+
+    <WixVariable Id="WixUILicenseRtf" Value="$(LicenseRtf)" />
+    <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+  </Package>
+</Wix>

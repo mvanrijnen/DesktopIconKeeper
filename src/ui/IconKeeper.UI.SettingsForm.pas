@@ -1,0 +1,269 @@
+﻿unit IconKeeper.UI.SettingsForm;
+
+{ Klein instellingenvenster, volledig in code opgebouwd (geen .dfm), zodat het
+  project zonder IDE bouwt. Opgebouwd in 96-dpi-maten en daarna geschaald naar
+  de DPI van de monitor waar de muis staat. }
+
+interface
+
+uses
+  System.Classes,
+  Vcl.Controls,
+  Vcl.Forms,
+  Vcl.StdCtrls,
+  IconKeeper.Data.Settings;
+
+type
+  /// <summary>Dialoog voor de instellingen van DesktopIconKeeper.</summary>
+  TSettingsForm = class(TForm)
+  private
+    FDetectionEdit: TEdit;
+    FSettleEdit: TEdit;
+    FVerifyEdit: TEdit;
+    FAttemptsEdit: TEdit;
+    FBalloonsCheck: TCheckBox;
+    FLoggingCheck: TCheckBox;
+    procedure BuildControls;
+    function AddNumberRow(const ATop: Integer; const ACaption: string): TEdit;
+    function AddCheckBox(const ATop: Integer; const ACaption: string): TCheckBox;
+    function AddButton(const ALeft, ATop: Integer; const ACaption: string): TButton;
+    procedure FitClientToControls(const AMargin: Integer);
+    procedure PlaceOnCursorMonitor;
+    procedure LoadFrom(const ASettings: TAppSettings);
+    procedure StoreTo(const ASettings: TAppSettings);
+    function IsValueValid(const AEdit: TEdit; const AMin, AMax: Integer; const AName: string): Boolean;
+    function IsInputValid: Boolean;
+    procedure HandleOk(Sender: TObject);
+  public
+    /// <summary>Maakt het formulier zonder .dfm.</summary>
+    constructor Create(AOwner: TComponent); override;
+    /// <summary>Toont de dialoog; True als de gebruiker op OK drukte (ASettings is dan bijgewerkt, nog niet opgeslagen).</summary>
+    class function Execute(const ASettings: TAppSettings): Boolean;
+  end;
+
+implementation
+
+uses
+  Winapi.Windows,
+  System.SysUtils,
+  System.UITypes,
+  Vcl.Dialogs;
+
+const
+  cDesignPpi = 96;
+  cMargin = 16;
+  cRowHeight = 32;
+  cLabelWidth = 250;
+  cEditLeft = cMargin + cLabelWidth + 8;
+  cEditWidth = 110;
+  cClientWidth = cEditLeft + cEditWidth + cMargin;
+  cButtonWidth = 90;
+  cButtonHeight = 28;
+  cFontHeight = -12;
+  cLabelHeight = 20;
+  cLabelOffset = 3;
+  cEditHeight = 23;
+  cCheckBoxHeight = 20;
+  scFontName = 'Segoe UI';
+
+resourcestring
+  rsCaption = 'DesktopIconKeeper - Instellingen';
+  rsDetectionInterval = 'Detectie-interval (ms)';
+  rsSettleDelay = 'Rustperiode na wissel (ms)';
+  rsVerifyDelay = 'Controle-wachttijd na herstel (ms)';
+  rsMaxAttempts = 'Maximaal aantal herstelpogingen';
+  rsBalloons = 'Balloon-meldingen tonen';
+  rsLogging = 'Logbestand bijhouden';
+  rsOk = 'OK';
+  rsCancel = 'Annuleren';
+  rsInvalidValue = '%s moet een geheel getal tussen %d en %d zijn.';
+
+constructor TSettingsForm.Create(AOwner: TComponent);
+begin
+  inherited CreateNew(AOwner);
+  BuildControls;
+end;
+
+function TSettingsForm.AddNumberRow(const ATop: Integer; const ACaption: string): TEdit;
+var
+  lLabel: TLabel;
+begin
+  lLabel := TLabel.Create(Self);
+  lLabel.Parent := Self;
+  lLabel.SetBounds(cMargin, ATop + cLabelOffset, cLabelWidth, cLabelHeight);
+  lLabel.Caption := ACaption;
+  Result := TEdit.Create(Self);
+  Result.Parent := Self;
+  Result.SetBounds(cEditLeft, ATop, cEditWidth, cEditHeight);
+  Result.NumbersOnly := True;
+  Result.Alignment := taRightJustify;
+end;
+
+function TSettingsForm.AddCheckBox(const ATop: Integer; const ACaption: string): TCheckBox;
+begin
+  Result := TCheckBox.Create(Self);
+  Result.Parent := Self;
+  Result.SetBounds(cMargin, ATop, cClientWidth - 2 * cMargin, cCheckBoxHeight);
+  Result.Caption := ACaption;
+end;
+
+function TSettingsForm.AddButton(const ALeft, ATop: Integer; const ACaption: string): TButton;
+begin
+  Result := TButton.Create(Self);
+  Result.Parent := Self;
+  Result.SetBounds(ALeft, ATop, cButtonWidth, cButtonHeight);
+  Result.Caption := ACaption;
+end;
+
+procedure TSettingsForm.BuildControls;
+var
+  lTop: Integer;
+  lOkButton: TButton;
+  lCancelButton: TButton;
+begin
+  Caption := rsCaption;
+  BorderStyle := bsDialog;
+  Position := poDesigned;
+  Font.Name := scFontName;
+  Font.Height := cFontHeight;
+
+  lTop := cMargin;
+  FDetectionEdit := AddNumberRow(lTop, rsDetectionInterval);
+  Inc(lTop, cRowHeight);
+  FSettleEdit := AddNumberRow(lTop, rsSettleDelay);
+  Inc(lTop, cRowHeight);
+  FVerifyEdit := AddNumberRow(lTop, rsVerifyDelay);
+  Inc(lTop, cRowHeight);
+  FAttemptsEdit := AddNumberRow(lTop, rsMaxAttempts);
+  Inc(lTop, cRowHeight + 4);
+  FBalloonsCheck := AddCheckBox(lTop, rsBalloons);
+  Inc(lTop, cRowHeight - 6);
+  FLoggingCheck := AddCheckBox(lTop, rsLogging);
+  Inc(lTop, cRowHeight + 8);
+
+  lOkButton := AddButton(cClientWidth - cMargin - 2 * cButtonWidth - 8, lTop, rsOk);
+  lOkButton.Default := True;
+  lOkButton.OnClick := HandleOk;
+  lCancelButton := AddButton(cClientWidth - cMargin - cButtonWidth, lTop, rsCancel);
+  lCancelButton.Cancel := True;
+  lCancelButton.ModalResult := mrCancel;
+
+  ClientWidth := cClientWidth;
+  ClientHeight := lTop + cButtonHeight + cMargin;
+end;
+
+procedure TSettingsForm.FitClientToControls(const AMargin: Integer);
+var
+  lIndex: Integer;
+  lRight: Integer;
+  lBottom: Integer;
+begin
+  lRight := 0;
+  lBottom := 0;
+  for lIndex := 0 to ControlCount - 1 do
+  begin
+    if Controls[lIndex].BoundsRect.Right > lRight then
+    begin
+      lRight := Controls[lIndex].BoundsRect.Right;
+    end;
+    if Controls[lIndex].BoundsRect.Bottom > lBottom then
+    begin
+      lBottom := Controls[lIndex].BoundsRect.Bottom;
+    end;
+  end;
+  ClientWidth := lRight + AMargin;
+  ClientHeight := lBottom + AMargin;
+end;
+
+procedure TSettingsForm.PlaceOnCursorMonitor;
+var
+  lMonitor: TMonitor;
+  lArea: TRect;
+begin
+  lMonitor := Screen.MonitorFromPoint(Mouse.CursorPos);
+  if lMonitor = nil then
+  begin
+    lMonitor := Screen.PrimaryMonitor;
+  end;
+  // Alles is in 96-dpi-maten neergezet; nu één keer naar de doel-DPI schalen.
+  if lMonitor.PixelsPerInch <> cDesignPpi then
+  begin
+    ScaleForPPI(lMonitor.PixelsPerInch);
+  end;
+  // ScaleForPPI schaalt de controls, maar niet betrouwbaar de clientgrootte van een
+  // CreateNew-formulier: dan vallen de invoervakken en knoppen buiten het venster.
+  // Daarom de clientgrootte afleiden uit de geschaalde controls.
+  FitClientToControls(MulDiv(cMargin, lMonitor.PixelsPerInch, cDesignPpi));
+  lArea := lMonitor.WorkareaRect;
+  Left := lArea.Left + (lArea.Width - Width) div 2;
+  Top := lArea.Top + (lArea.Height - Height) div 2;
+end;
+
+procedure TSettingsForm.LoadFrom(const ASettings: TAppSettings);
+begin
+  FDetectionEdit.Text := IntToStr(ASettings.DetectionIntervalMs);
+  FSettleEdit.Text := IntToStr(ASettings.SettleDelayMs);
+  FVerifyEdit.Text := IntToStr(ASettings.VerifyDelayMs);
+  FAttemptsEdit.Text := IntToStr(ASettings.MaxRestoreAttempts);
+  FBalloonsCheck.Checked := ASettings.BalloonsEnabled;
+  FLoggingCheck.Checked := ASettings.LoggingEnabled;
+end;
+
+procedure TSettingsForm.StoreTo(const ASettings: TAppSettings);
+begin
+  ASettings.DetectionIntervalMs := StrToInt(FDetectionEdit.Text);
+  ASettings.SettleDelayMs := StrToInt(FSettleEdit.Text);
+  ASettings.VerifyDelayMs := StrToInt(FVerifyEdit.Text);
+  ASettings.MaxRestoreAttempts := StrToInt(FAttemptsEdit.Text);
+  ASettings.BalloonsEnabled := FBalloonsCheck.Checked;
+  ASettings.LoggingEnabled := FLoggingCheck.Checked;
+end;
+
+function TSettingsForm.IsValueValid(const AEdit: TEdit; const AMin, AMax: Integer; const AName: string): Boolean;
+var
+  lValue: Integer;
+begin
+  Result := TryStrToInt(AEdit.Text, lValue) and (lValue >= AMin) and (lValue <= AMax);
+  if not Result then
+  begin
+    MessageDlg(Format(rsInvalidValue, [AName, AMin, AMax]), TMsgDlgType.mtWarning, [TMsgDlgBtn.mbOK], 0);
+    AEdit.SetFocus;
+  end;
+end;
+
+function TSettingsForm.IsInputValid: Boolean;
+begin
+  Result := IsValueValid(FDetectionEdit, TAppSettings.cMinDetectionIntervalMs, TAppSettings.cMaxDetectionIntervalMs, rsDetectionInterval)
+    and IsValueValid(FSettleEdit, TAppSettings.cMinSettleDelayMs, TAppSettings.cMaxSettleDelayMs, rsSettleDelay)
+    and IsValueValid(FVerifyEdit, TAppSettings.cMinVerifyDelayMs, TAppSettings.cMaxVerifyDelayMs, rsVerifyDelay)
+    and IsValueValid(FAttemptsEdit, TAppSettings.cMinRestoreAttempts, TAppSettings.cMaxRestoreAttempts, rsMaxAttempts);
+end;
+
+procedure TSettingsForm.HandleOk(Sender: TObject);
+begin
+  if IsInputValid then
+  begin
+    ModalResult := mrOk;
+  end;
+end;
+
+class function TSettingsForm.Execute(const ASettings: TAppSettings): Boolean;
+var
+  lForm: TSettingsForm;
+begin
+  lForm := nil;
+  try
+    lForm := TSettingsForm.Create(nil);
+    lForm.LoadFrom(ASettings);
+    lForm.PlaceOnCursorMonitor;
+    Result := lForm.ShowModal = mrOk;
+    if Result then
+    begin
+      lForm.StoreTo(ASettings);
+    end;
+  finally
+    FreeAndNil(lForm);
+  end;
+end;
+
+end.

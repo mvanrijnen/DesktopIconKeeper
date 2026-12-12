@@ -1,0 +1,13 @@
+.Output/
+*.dcu
+*.res
+*.identcache
+*.local
+*.stat
+*.dsk
+__history/
+__recovery/
+BuildNumber.json
+DesktopIconKeeper.VersionInfo.rc
+*.RES
+*.wixpdb

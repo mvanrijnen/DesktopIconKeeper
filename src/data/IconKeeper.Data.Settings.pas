@@ -1,0 +1,161 @@
+﻿unit IconKeeper.Data.Settings;
+
+{ Instellingen in %APPDATA%\DesktopIconKeeper\settings.json. Ontbrekende of
+  ongeldige waarden vallen terug op de standaard en worden binnen de grenzen gezet. }
+
+interface
+
+uses
+  System.SysUtils;
+
+type
+  /// <summary>Het instellingenbestand is onleesbaar.</summary>
+  EAppSettings = class(Exception);
+
+  /// <summary>Alle instelbare waarden van de app.</summary>
+  TAppSettings = class
+  public
+    const
+      cDefaultDetectionIntervalMs = 2000;
+      cMinDetectionIntervalMs = 500;
+      cMaxDetectionIntervalMs = 60000;
+      cDefaultSettleDelayMs = 2000;
+      cMinSettleDelayMs = 250;
+      cMaxSettleDelayMs = 60000;
+      cDefaultVerifyDelayMs = 1500;
+      cMinVerifyDelayMs = 250;
+      cMaxVerifyDelayMs = 60000;
+      cDefaultMaxRestoreAttempts = 2;
+      cMinRestoreAttempts = 1;
+      cMaxRestoreAttempts = 10;
+  private
+    FFileName: string;
+    FDetectionIntervalMs: Integer;
+    FSettleDelayMs: Integer;
+    FVerifyDelayMs: Integer;
+    FMaxRestoreAttempts: Integer;
+    FBalloonsEnabled: Boolean;
+    FLoggingEnabled: Boolean;
+    FPaused: Boolean;
+    procedure ApplyDefaults;
+    procedure Normalize;
+  public
+    /// <summary>Maakt instellingen met standaardwaarden voor bestand AFileName.</summary>
+    constructor Create(const AFileName: string);
+    /// <summary>Leest het bestand; bestaat het niet, dan blijven de standaardwaarden staan.</summary>
+    procedure Load;
+    /// <summary>Schrijft het bestand atomair weg.</summary>
+    procedure Save;
+    /// <summary>Volledig pad van settings.json.</summary>
+    property FileName: string read FFileName;
+    /// <summary>Interval van de detectietimer in ms (minimaal 500).</summary>
+    property DetectionIntervalMs: Integer read FDetectionIntervalMs write FDetectionIntervalMs;
+    /// <summary>Rustperiode na een configuratiewissel of herstel in ms.</summary>
+    property SettleDelayMs: Integer read FSettleDelayMs write FSettleDelayMs;
+    /// <summary>Wachttijd tussen een herstel en de controle daarvan in ms.</summary>
+    property VerifyDelayMs: Integer read FVerifyDelayMs write FVerifyDelayMs;
+    /// <summary>Maximaal aantal herstelpogingen per wissel.</summary>
+    property MaxRestoreAttempts: Integer read FMaxRestoreAttempts write FMaxRestoreAttempts;
+    /// <summary>Balloon-meldingen tonen.</summary>
+    property BalloonsEnabled: Boolean read FBalloonsEnabled write FBalloonsEnabled;
+    /// <summary>Logbestand bijhouden.</summary>
+    property LoggingEnabled: Boolean read FLoggingEnabled write FLoggingEnabled;
+    /// <summary>Automatische detectie gepauzeerd (blijft bewaard over herstarts heen).</summary>
+    property Paused: Boolean read FPaused write FPaused;
+  end;
+
+implementation
+
+uses
+  System.JSON,
+  System.Math,
+  IconKeeper.Data.Files;
+
+const
+  cJsonIndent = 2;
+  scJsonDetectionInterval = 'detectionIntervalMs';
+  scJsonSettleDelay = 'settleDelayMs';
+  scJsonVerifyDelay = 'verifyDelayMs';
+  scJsonMaxRestoreAttempts = 'maxRestoreAttempts';
+  scJsonBalloons = 'balloonsEnabled';
+  scJsonLogging = 'loggingEnabled';
+  scJsonPaused = 'paused';
+
+resourcestring
+  rsInvalidSettings = 'Instellingenbestand %s is geen geldig JSON-object.';
+
+constructor TAppSettings.Create(const AFileName: string);
+begin
+  inherited Create;
+  FFileName := AFileName;
+  ApplyDefaults;
+end;
+
+procedure TAppSettings.ApplyDefaults;
+begin
+  FDetectionIntervalMs := cDefaultDetectionIntervalMs;
+  FSettleDelayMs := cDefaultSettleDelayMs;
+  FVerifyDelayMs := cDefaultVerifyDelayMs;
+  FMaxRestoreAttempts := cDefaultMaxRestoreAttempts;
+  FBalloonsEnabled := True;
+  FLoggingEnabled := True;
+  FPaused := False;
+end;
+
+procedure TAppSettings.Normalize;
+begin
+  FDetectionIntervalMs := EnsureRange(FDetectionIntervalMs, cMinDetectionIntervalMs, cMaxDetectionIntervalMs);
+  FSettleDelayMs := EnsureRange(FSettleDelayMs, cMinSettleDelayMs, cMaxSettleDelayMs);
+  FVerifyDelayMs := EnsureRange(FVerifyDelayMs, cMinVerifyDelayMs, cMaxVerifyDelayMs);
+  FMaxRestoreAttempts := EnsureRange(FMaxRestoreAttempts, cMinRestoreAttempts, cMaxRestoreAttempts);
+end;
+
+procedure TAppSettings.Load;
+var
+  lValue: TJSONValue;
+  lRoot: TJSONObject;
+begin
+  ApplyDefaults;
+  if not FileExists(FFileName) then
+    exit;
+  lValue := nil;
+  try
+    lValue := TJSONObject.ParseJSONValue(TAppFiles.ReadText(FFileName));
+    if not (lValue is TJSONObject) then
+      raise EAppSettings.CreateFmt(rsInvalidSettings, [FFileName]);
+    lRoot := TJSONObject(lValue);
+    lRoot.TryGetValue<Integer>(scJsonDetectionInterval, FDetectionIntervalMs);
+    lRoot.TryGetValue<Integer>(scJsonSettleDelay, FSettleDelayMs);
+    lRoot.TryGetValue<Integer>(scJsonVerifyDelay, FVerifyDelayMs);
+    lRoot.TryGetValue<Integer>(scJsonMaxRestoreAttempts, FMaxRestoreAttempts);
+    lRoot.TryGetValue<Boolean>(scJsonBalloons, FBalloonsEnabled);
+    lRoot.TryGetValue<Boolean>(scJsonLogging, FLoggingEnabled);
+    lRoot.TryGetValue<Boolean>(scJsonPaused, FPaused);
+  finally
+    FreeAndNil(lValue);
+  end;
+  Normalize;
+end;
+
+procedure TAppSettings.Save;
+var
+  lRoot: TJSONObject;
+begin
+  Normalize;
+  lRoot := nil;
+  try
+    lRoot := TJSONObject.Create;
+    lRoot.AddPair(scJsonDetectionInterval, TJSONNumber.Create(FDetectionIntervalMs));
+    lRoot.AddPair(scJsonSettleDelay, TJSONNumber.Create(FSettleDelayMs));
+    lRoot.AddPair(scJsonVerifyDelay, TJSONNumber.Create(FVerifyDelayMs));
+    lRoot.AddPair(scJsonMaxRestoreAttempts, TJSONNumber.Create(FMaxRestoreAttempts));
+    lRoot.AddPair(scJsonBalloons, TJSONBool.Create(FBalloonsEnabled));
+    lRoot.AddPair(scJsonLogging, TJSONBool.Create(FLoggingEnabled));
+    lRoot.AddPair(scJsonPaused, TJSONBool.Create(FPaused));
+    TAppFiles.WriteTextAtomic(FFileName, lRoot.Format(cJsonIndent));
+  finally
+    FreeAndNil(lRoot);
+  end;
+end;
+
+end.

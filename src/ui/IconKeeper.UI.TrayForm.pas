@@ -1,0 +1,559 @@
+﻿unit IconKeeper.UI.TrayForm;
+
+{ Onzichtbaar hoofdformulier: eigenaar van tray-icoon, popupmenu en engine, en
+  ontvanger van de systeemberichten (WM_DISPLAYCHANGE, WM_DPICHANGED,
+  WM_WTSSESSION_CHANGE en TaskbarCreated). Volledig in code, geen .dfm. }
+
+interface
+
+uses
+  Winapi.Messages,
+  Winapi.Windows,
+  System.Classes,
+  System.SysUtils,
+  Vcl.ExtCtrls,
+  Vcl.Forms,
+  Vcl.Menus,
+  IconKeeper.Core.Engine,
+  IconKeeper.Core.Log,
+  IconKeeper.Data.Layouts,
+  IconKeeper.Data.Settings;
+
+type
+  /// <summary>Verborgen hoofdformulier met tray-icoon.</summary>
+  TTrayForm = class(TForm)
+  private
+    FSettings: TAppSettings;
+    FStore: TLayoutStore;
+    FLog: TLogger;
+    FEngine: TDetectionEngine;
+    FTrayIcon: TTrayIcon;
+    FPopupMenu: TPopupMenu;
+    FTaskbarCreatedMessage: Cardinal;
+    FMenuKeys: TArray<string>;
+    FIsSettingsOpen: Boolean;
+    procedure InitializeStorage;
+    procedure BuildTrayIcon;
+    procedure LoadTrayIconImage;
+    function AddMenuItem(const AParent: TMenuItem; const ACaption: string; const AOnClick: TNotifyEvent): TMenuItem;
+    procedure AddSeparator(const AParent: TMenuItem);
+    procedure AddLayoutsMenu(const AParent: TMenuItem);
+    procedure UpdateTrayHint;
+    procedure SaveSettings;
+    function FormatLocalTime(const AUtc: TDateTime): string;
+    procedure HandleSessionChange(const AEvent: WPARAM);
+    procedure HandleTaskbarCreated;
+    procedure HandlePopup(Sender: TObject);
+    procedure HandleTrayDblClick(Sender: TObject);
+    procedure HandleSaveNow(Sender: TObject);
+    procedure HandleRestoreNow(Sender: TObject);
+    procedure HandleLayoutRestore(Sender: TObject);
+    procedure HandleLayoutDelete(Sender: TObject);
+    procedure HandlePauseToggle(Sender: TObject);
+    procedure HandleSettings(Sender: TObject);
+    procedure HandleAutostartToggle(Sender: TObject);
+    procedure HandleOpenLog(Sender: TObject);
+    procedure HandleExit(Sender: TObject);
+    procedure HandleEngineStatus(Sender: TObject);
+    procedure HandleEngineNotify(Sender: TObject; const AKind: TNotifyKind; const ATitle, AText: string);
+    procedure HandleApplicationException(Sender: TObject; E: Exception);
+  protected
+    /// <summary>Registreert voor sessiemeldingen zodra het venster bestaat.</summary>
+    procedure CreateWnd; override;
+    /// <summary>Meldt de sessiemeldingen weer af.</summary>
+    procedure DestroyWnd; override;
+    /// <summary>Vangt de systeemberichten op voor de engine.</summary>
+    procedure WndProc(var AMessage: TMessage); override;
+  public
+    /// <summary>Maakt het formulier zonder .dfm en start de engine.</summary>
+    constructor Create(AOwner: TComponent); override;
+    /// <summary>Stopt de engine en ruimt alles op.</summary>
+    destructor Destroy; override;
+  end;
+
+implementation
+
+uses
+  Winapi.ShellAPI,
+  Winapi.WTSApi32,
+  System.DateUtils,
+  IconKeeper.Core.Autostart,
+  IconKeeper.Data.Files,
+  IconKeeper.UI.SettingsForm;
+
+const
+  // WM_WTSSESSION_CHANGE-codes (wParam); de varianten in Winapi.Windows zijn deprecated.
+  cWtsConsoleConnect = $1;
+  cWtsConsoleDisconnect = $2;
+  cWtsRemoteConnect = $3;
+  cWtsRemoteDisconnect = $4;
+  cWtsSessionLock = $7;
+  cWtsSessionUnlock = $8;
+  // Icoon 34 in shell32.dll is het bureaublad-icoon.
+  cDesktopIconIndex = 34;
+  cSmallIconSize = 16;
+  scShellIconLibrary = 'shell32.dll';
+  scTaskbarCreated = 'TaskbarCreated';
+  scLayoutsFile = 'layouts.json';
+  scSettingsFile = 'settings.json';
+  scLogFile = 'DesktopIconKeeper.log';
+  scOpenVerb = 'open';
+  scTimeFormat = 'dd-mm-yyyy hh:nn';
+  scMenuLayoutFormat = '%s   (%s)';
+  scHintSeparator = sLineBreak;
+
+resourcestring
+  rsAppName = 'DesktopIconKeeper';
+  rsMenuSaveNow = 'Nu opslaan (huidige configuratie)';
+  rsMenuRestoreNow = 'Nu herstellen (huidige configuratie)';
+  rsMenuLayouts = 'Opgeslagen indelingen';
+  rsMenuNoLayouts = '(geen)';
+  rsMenuRestore = 'Herstellen';
+  rsMenuDelete = 'Verwijderen';
+  rsMenuWatching = 'Automatisch bewaken';
+  rsMenuSettings = 'Instellingen...';
+  rsMenuAutostart = 'Starten met Windows';
+  rsMenuOpenLog = 'Logbestand openen';
+  rsMenuExit = 'Afsluiten';
+  rsHintLastSave = 'Laatste save: %s';
+  rsHintNoSave = 'Nog geen indeling opgeslagen';
+  rsHintPaused = 'Gepauzeerd';
+  rsHintSuspended = 'Sessie vergrendeld/losgekoppeld';
+  rsConfirmDelete = 'Indeling "%s" verwijderen?';
+  rsNoLogFile = 'Er is nog geen logbestand (%s).';
+  rsReasonDisplayChange = 'WM_DISPLAYCHANGE';
+  rsReasonDpiChanged = 'WM_DPICHANGED';
+  rsReasonUnlock = 'Sessie ontgrendeld';
+  rsReasonReconnect = 'Sessie opnieuw verbonden';
+  rsReasonLock = 'vergrendeld';
+  rsReasonDisconnect = 'losgekoppeld';
+  rsLogStartupError = 'Kan %s niet lezen: %s';
+  rsLogUnhandled = 'Onverwachte fout: %s (%s)';
+  rsLogAutostartError = 'Starten met Windows wijzigen mislukt: %s';
+  rsLogExplorerRestarted = 'TaskbarCreated ontvangen: tray-icoon opnieuw toegevoegd.';
+  rsLogStopped = 'DesktopIconKeeper gestopt.';
+
+{ TTrayForm }
+
+constructor TTrayForm.Create(AOwner: TComponent);
+begin
+  inherited CreateNew(AOwner);
+  BorderStyle := bsNone;
+  SetBounds(0, 0, 0, 0);
+  FTaskbarCreatedMessage := RegisterWindowMessage(scTaskbarCreated);
+  InitializeStorage;
+  Application.OnException := HandleApplicationException;
+  BuildTrayIcon;
+  FEngine := TDetectionEngine.Create(FSettings, FStore, FLog);
+  FEngine.OnStatusChanged := HandleEngineStatus;
+  FEngine.OnNotify := HandleEngineNotify;
+  // Venster nu aanmaken, anders komen WM_DISPLAYCHANGE en sessiemeldingen nergens aan.
+  HandleNeeded;
+  FEngine.Start;
+end;
+
+destructor TTrayForm.Destroy;
+begin
+  if FTrayIcon <> nil then
+  begin
+    FTrayIcon.Visible := False;
+  end;
+  FreeAndNil(FEngine);
+  if FLog <> nil then
+  begin
+    FLog.Info(rsLogStopped);
+  end;
+  FreeAndNil(FStore);
+  FreeAndNil(FSettings);
+  FreeAndNil(FLog);
+  inherited Destroy;
+end;
+
+procedure TTrayForm.InitializeStorage;
+begin
+  FLog := TLogger.Create(TAppFiles.GetDataFile(scLogFile));
+  FSettings := TAppSettings.Create(TAppFiles.GetDataFile(scSettingsFile));
+  try
+    FSettings.Load;
+  except
+    on E: Exception do
+    begin
+      FLog.Error(rsLogStartupError, [FSettings.FileName, E.Message]);
+    end;
+  end;
+  FLog.Enabled := FSettings.LoggingEnabled;
+  FStore := TLayoutStore.Create(TAppFiles.GetDataFile(scLayoutsFile));
+  try
+    FStore.Load;
+  except
+    on E: Exception do
+    begin
+      // Een onleesbaar bestand wordt bij de eerstvolgende save overschreven; laat het spoor in het log.
+      FLog.Error(rsLogStartupError, [FStore.FileName, E.Message]);
+    end;
+  end;
+end;
+
+procedure TTrayForm.BuildTrayIcon;
+begin
+  FPopupMenu := TPopupMenu.Create(Self);
+  FPopupMenu.AutoHotkeys := maManual;
+  FPopupMenu.OnPopup := HandlePopup;
+  FTrayIcon := TTrayIcon.Create(Self);
+  FTrayIcon.PopupMenu := FPopupMenu;
+  FTrayIcon.OnDblClick := HandleTrayDblClick;
+  FTrayIcon.Hint := rsAppName;
+  LoadTrayIconImage;
+  FTrayIcon.Visible := True;
+end;
+
+procedure TTrayForm.LoadTrayIconImage;
+var
+  lLarge: HICON;
+  lSmall: HICON;
+begin
+  lLarge := 0;
+  lSmall := 0;
+  if ExtractIconEx(PChar(scShellIconLibrary), cDesktopIconIndex, lLarge, lSmall, 1) = 0 then
+  begin
+    FTrayIcon.Icon.Handle := CopyIcon(LoadIcon(0, IDI_APPLICATION));
+    exit;
+  end;
+  // Bij een hogere systeem-DPI is het grote icoon scherper dan een opgeschaald 16px-icoon.
+  if (GetSystemMetrics(SM_CXSMICON) > cSmallIconSize) and (lLarge <> 0) then
+  begin
+    FTrayIcon.Icon.Handle := lLarge;
+    if lSmall <> 0 then
+    begin
+      DestroyIcon(lSmall);
+    end;
+  end
+  else
+  begin
+    FTrayIcon.Icon.Handle := lSmall;
+    if lLarge <> 0 then
+    begin
+      DestroyIcon(lLarge);
+    end;
+  end;
+end;
+
+procedure TTrayForm.CreateWnd;
+begin
+  inherited CreateWnd;
+  WTSRegisterSessionNotification(WindowHandle, NOTIFY_FOR_THIS_SESSION);
+end;
+
+procedure TTrayForm.DestroyWnd;
+begin
+  // WindowHandle i.p.v. Handle: Handle zou tijdens het afbreken een nieuw venster maken.
+  WTSUnRegisterSessionNotification(WindowHandle);
+  inherited DestroyWnd;
+end;
+
+procedure TTrayForm.WndProc(var AMessage: TMessage);
+begin
+  if FEngine <> nil then
+  begin
+    if (FTaskbarCreatedMessage <> 0) and (Cardinal(AMessage.Msg) = FTaskbarCreatedMessage) then
+    begin
+      HandleTaskbarCreated;
+    end
+    else
+    begin
+      case AMessage.Msg of
+        WM_DISPLAYCHANGE:
+          begin
+            FEngine.NotifyDisplayChange(rsReasonDisplayChange);
+          end;
+        WM_DPICHANGED:
+          begin
+            FEngine.NotifyDisplayChange(rsReasonDpiChanged);
+          end;
+        WM_WTSSESSION_CHANGE:
+          begin
+            HandleSessionChange(AMessage.WParam);
+          end;
+      end;
+    end;
+  end;
+  inherited WndProc(AMessage);
+end;
+
+procedure TTrayForm.HandleSessionChange(const AEvent: WPARAM);
+begin
+  case AEvent of
+    cWtsSessionLock:
+      begin
+        FEngine.NotifySessionSuspended(rsReasonLock);
+      end;
+    cWtsRemoteDisconnect, cWtsConsoleDisconnect:
+      begin
+        FEngine.NotifySessionSuspended(rsReasonDisconnect);
+      end;
+    cWtsSessionUnlock:
+      begin
+        FEngine.NotifySessionResumed(rsReasonUnlock);
+      end;
+    cWtsRemoteConnect, cWtsConsoleConnect:
+      begin
+        FEngine.NotifySessionResumed(rsReasonReconnect);
+      end;
+  end;
+  UpdateTrayHint;
+end;
+
+procedure TTrayForm.HandleTaskbarCreated;
+begin
+  // Explorer is herstart: het tray-icoon is weg en de gecachte desktop-view is dood.
+  FTrayIcon.Visible := False;
+  FTrayIcon.Visible := True;
+  FLog.Info(rsLogExplorerRestarted);
+  FEngine.NotifyShellRestarted;
+  UpdateTrayHint;
+end;
+
+function TTrayForm.AddMenuItem(const AParent: TMenuItem; const ACaption: string; const AOnClick: TNotifyEvent): TMenuItem;
+begin
+  Result := TMenuItem.Create(FPopupMenu);
+  Result.Caption := ACaption;
+  Result.OnClick := AOnClick;
+  AParent.Add(Result);
+end;
+
+procedure TTrayForm.AddSeparator(const AParent: TMenuItem);
+begin
+  AddMenuItem(AParent, cLineCaption, nil);
+end;
+
+procedure TTrayForm.AddLayoutsMenu(const AParent: TMenuItem);
+var
+  lRoot: TMenuItem;
+  lLayoutItem: TMenuItem;
+  lItem: TMenuItem;
+  lLayouts: TArray<TLayoutSnapshot>;
+  lIsCurrent: Boolean;
+  i: Integer;
+begin
+  lRoot := AddMenuItem(AParent, rsMenuLayouts, nil);
+  lLayouts := FStore.GetLayouts;
+  SetLength(FMenuKeys, Length(lLayouts));
+  if Length(lLayouts) = 0 then
+  begin
+    lItem := AddMenuItem(lRoot, rsMenuNoLayouts, nil);
+    lItem.Enabled := False;
+    exit;
+  end;
+  for i := 0 to High(lLayouts) do
+  begin
+    FMenuKeys[i] := lLayouts[i].Key;
+    lIsCurrent := SameStr(lLayouts[i].Key, FEngine.CurrentKey);
+    lLayoutItem := AddMenuItem(lRoot, Format(scMenuLayoutFormat, [lLayouts[i].Description, FormatLocalTime(lLayouts[i].SavedUtc)]), nil);
+    lLayoutItem.Checked := lIsCurrent;
+    lItem := AddMenuItem(lLayoutItem, rsMenuRestore, HandleLayoutRestore);
+    lItem.Tag := i;
+    lItem.Enabled := lIsCurrent;
+    lItem := AddMenuItem(lLayoutItem, rsMenuDelete, HandleLayoutDelete);
+    lItem.Tag := i;
+  end;
+end;
+
+procedure TTrayForm.HandlePopup(Sender: TObject);
+var
+  lItems: TMenuItem;
+  lItem: TMenuItem;
+begin
+  lItems := FPopupMenu.Items;
+  lItems.Clear;
+  lItem := AddMenuItem(lItems, rsMenuSaveNow, HandleSaveNow);
+  lItem.Default := True;
+  lItem := AddMenuItem(lItems, rsMenuRestoreNow, HandleRestoreNow);
+  lItem.Enabled := FEngine.IsRestoreAvailable;
+  AddLayoutsMenu(lItems);
+  AddSeparator(lItems);
+  lItem := AddMenuItem(lItems, rsMenuWatching, HandlePauseToggle);
+  // Vinkje = aan, net als "Starten met Windows" ("gepauzeerd" met vinkje was dubbelzinnig).
+  lItem.Checked := not FEngine.Paused;
+  lItem := AddMenuItem(lItems, rsMenuSettings, HandleSettings);
+  lItem.Enabled := not FIsSettingsOpen;
+  lItem := AddMenuItem(lItems, rsMenuAutostart, HandleAutostartToggle);
+  lItem.Checked := TAutostart.IsEnabled;
+  AddMenuItem(lItems, rsMenuOpenLog, HandleOpenLog);
+  AddSeparator(lItems);
+  AddMenuItem(lItems, rsMenuExit, HandleExit);
+end;
+
+function TTrayForm.FormatLocalTime(const AUtc: TDateTime): string;
+begin
+  Result := FormatDateTime(scTimeFormat, TTimeZone.Local.ToLocalTime(AUtc));
+end;
+
+procedure TTrayForm.UpdateTrayHint;
+var
+  lHint: string;
+  lSavedUtc: TDateTime;
+begin
+  lHint := rsAppName + scHintSeparator + FEngine.CurrentDescription + scHintSeparator;
+  lSavedUtc := FEngine.CurrentSavedUtc;
+  if lSavedUtc > 0 then
+  begin
+    lHint := lHint + Format(rsHintLastSave, [FormatLocalTime(lSavedUtc)]);
+  end
+  else
+  begin
+    lHint := lHint + rsHintNoSave;
+  end;
+  if not FEngine.SessionActive then
+  begin
+    lHint := lHint + scHintSeparator + rsHintSuspended;
+  end
+  else if FEngine.Paused then
+  begin
+    lHint := lHint + scHintSeparator + rsHintPaused;
+  end;
+  // TTrayIcon kapt zelf af op de 127 tekens van NOTIFYICONDATA.szTip.
+  if FTrayIcon.Hint <> lHint then
+  begin
+    FTrayIcon.Hint := lHint;
+  end;
+end;
+
+procedure TTrayForm.SaveSettings;
+begin
+  try
+    FSettings.Save;
+  except
+    on E: Exception do
+    begin
+      FLog.Error(rsLogStartupError, [FSettings.FileName, E.Message]);
+    end;
+  end;
+end;
+
+procedure TTrayForm.HandleTrayDblClick(Sender: TObject);
+begin
+  FEngine.SaveNow;
+end;
+
+procedure TTrayForm.HandleSaveNow(Sender: TObject);
+begin
+  FEngine.SaveNow;
+end;
+
+procedure TTrayForm.HandleRestoreNow(Sender: TObject);
+begin
+  FEngine.RestoreNow;
+end;
+
+procedure TTrayForm.HandleLayoutRestore(Sender: TObject);
+var
+  lIndex: Integer;
+begin
+  lIndex := (Sender as TMenuItem).Tag;
+  if (lIndex < 0) or (lIndex > High(FMenuKeys)) then
+    exit;
+  // Herstellen kan alleen voor de configuratie die nu actief is.
+  if SameStr(FMenuKeys[lIndex], FEngine.CurrentKey) then
+  begin
+    FEngine.RestoreNow;
+  end;
+end;
+
+procedure TTrayForm.HandleLayoutDelete(Sender: TObject);
+var
+  lIndex: Integer;
+  lLayout: TLayoutSnapshot;
+begin
+  lIndex := (Sender as TMenuItem).Tag;
+  if (lIndex < 0) or (lIndex > High(FMenuKeys)) then
+    exit;
+  if not FStore.TryGetLayout(FMenuKeys[lIndex], lLayout) then
+    exit;
+  if Application.MessageBox(PChar(Format(rsConfirmDelete, [lLayout.Description])), PChar(rsAppName), MB_YESNO or MB_ICONQUESTION) <> IDYES then
+    exit;
+  FEngine.DeleteLayout(lLayout.Key);
+end;
+
+procedure TTrayForm.HandlePauseToggle(Sender: TObject);
+begin
+  FEngine.Paused := not FEngine.Paused;
+  SaveSettings;
+end;
+
+procedure TTrayForm.HandleSettings(Sender: TObject);
+begin
+  if FIsSettingsOpen then
+    exit;
+  FIsSettingsOpen := True;
+  try
+    if TSettingsForm.Execute(FSettings) then
+    begin
+      SaveSettings;
+      FLog.Enabled := FSettings.LoggingEnabled;
+      FEngine.ApplySettings;
+    end;
+  finally
+    FIsSettingsOpen := False;
+  end;
+end;
+
+procedure TTrayForm.HandleAutostartToggle(Sender: TObject);
+begin
+  try
+    TAutostart.SetEnabled(not TAutostart.IsEnabled);
+  except
+    on E: Exception do
+    begin
+      FLog.Error(rsLogAutostartError, [E.Message]);
+      HandleEngineNotify(Self, TNotifyKind.Warning, rsAppName, Format(rsLogAutostartError, [E.Message]));
+    end;
+  end;
+end;
+
+procedure TTrayForm.HandleOpenLog(Sender: TObject);
+begin
+  if not FileExists(FLog.FileName) then
+  begin
+    HandleEngineNotify(Self, TNotifyKind.Info, rsAppName, Format(rsNoLogFile, [FLog.FileName]));
+    exit;
+  end;
+  ShellExecute(0, scOpenVerb, PChar(FLog.FileName), nil, nil, SW_SHOWNORMAL);
+end;
+
+procedure TTrayForm.HandleExit(Sender: TObject);
+begin
+  Close;
+end;
+
+procedure TTrayForm.HandleEngineStatus(Sender: TObject);
+begin
+  UpdateTrayHint;
+end;
+
+procedure TTrayForm.HandleEngineNotify(Sender: TObject; const AKind: TNotifyKind; const ATitle, AText: string);
+begin
+  if not FSettings.BalloonsEnabled then
+    exit;
+  FTrayIcon.BalloonTitle := ATitle;
+  FTrayIcon.BalloonHint := AText;
+  if AKind = TNotifyKind.Warning then
+  begin
+    FTrayIcon.BalloonFlags := bfWarning;
+  end
+  else
+  begin
+    FTrayIcon.BalloonFlags := bfInfo;
+  end;
+  FTrayIcon.ShowBalloonHint;
+end;
+
+procedure TTrayForm.HandleApplicationException(Sender: TObject; E: Exception);
+begin
+  // Een tray-app zonder venster hoort geen foutdialogen te tonen: alleen loggen.
+  if FLog <> nil then
+  begin
+    FLog.Error(rsLogUnhandled, [E.Message, E.ClassName]);
+  end;
+end;
+
+end.

@@ -1,0 +1,22 @@
+﻿# CLAUDE.md
+
+DesktopIconKeeper: a Delphi 13 VCL tray app (Win64) that saves desktop icon positions per display
+configuration and restores them when that configuration returns. The house rules in `W:\CLAUDE.md` apply.
+
+- Win64 only (no Win32 platform in the dproj; `build.cmd` refuses other platforms).
+- Build: `build_DesktopIconKeeper.cmd [Debug|Release]` (default Debug).
+  MSBuild on `DesktopIconKeeper.dproj` works too (pass `/p:ProductVersion=37.0 /p:DCUFolder=...`).
+- Sources in `src\core`, `src\data` and `src\ui` (unit name follows the folder:
+  `IconKeeper.Core.*`, `.Data.*`, `.UI.*`); see the units table in `docs\ontwikkeling.md`. The forms are code-only (`CreateNew`).
+- The manifest and version info live in `DesktopIconKeeper.Version.rc` (`Manifest_File=None` in the dproj).
+- Runtime data per user: `%APPDATA%\DesktopIconKeeper\` (`layouts.json`, `settings.json`, log).
+- Explorer calls are cross-process COM in an STA: messages are pumped during those calls. The engine
+  therefore guards re-entry (`FIsBusy`) and defers display changes (`FIsChangePending`). Keep that
+  intact when changing the engine.
+- Version `yyyy.mm.dd.xxx`, xxx a continuous build number that is never reset: `tools\NextVersion.ps1` (counter in
+  git-ignored `BuildNumber.json`) writes the git-ignored `DesktopIconKeeper.VersionInfo.rc`, included by
+  `DesktopIconKeeper.Version.rc`. The build cmd calls it; the IDE/MSBuild through `tools\Version.targets`.
+- Release: `tools\make-release.ps1 [-Publish]` builds Release and makes the portable zip, the setup.exe
+  (`installer\*.iss`, Inno Setup 6) and the MSI (`installer\*.wxs`, WiX 5, not 6+). Never change the Inno `AppId` or
+  the MSI `UpgradeCode`. GitHub: mvanrijnen/DesktopIconKeeper (MIT, issues and discussions on).
+- User docs in `docs\*.md` (Dutch), `README.md` is the overview: update the matching doc with every feature.
