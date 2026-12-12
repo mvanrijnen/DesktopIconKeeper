@@ -70,7 +70,7 @@ if not exist "%BDSBIN%\%DCC%" goto :no_dcc
 
 if exist "%RSVARS%" call "%RSVARS%" 1>nul
 
-set "PATHS=%ROOT%\src\core;%ROOT%\src\data;%ROOT%\src\ui"
+set "PATHS=%ROOT%\src\core;%ROOT%\src\data;%ROOT%\src\ui;%ROOT%\3thParty\mvrCommon\src\core;%ROOT%\3thParty\mvrCommon\src\win;%ROOT%\3thParty\mvrCommon\src\ui"
 set "DCU_OUT=%DCUFolder%\%PRODUCT_VERSION%\%PROJECT%\%TARGETPLATFORM%\%CONFIG%"
 set "EXE_OUT=%ROOT%\.Output\%TARGETPLATFORM%\%CONFIG%"
 if not exist "%DCU_OUT%" mkdir "%DCU_OUT%"

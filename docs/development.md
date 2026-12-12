@@ -19,6 +19,10 @@ build_DesktopIconKeeper.cmd Release
 msbuild DesktopIconKeeper.dproj /p:Config=Release /p:Platform=Win64 /p:ProductVersion=37.0 /p:DCUFolder=D:\Data\Delphi\DCU
 ```
 
+Shared code comes from [mvrCommon](https://github.com/mvanrijnen/mvrCommon), a git submodule at
+`3thParty\mvrCommon` on its `stable` branch; its `src\core`, `src\win` and `src\ui` are on the unit search path.
+Clone with `git clone --recurse-submodules` (or run `git submodule update --init` after a plain clone).
+
 The manifest (PerMonitorV2 DPI, common controls v6, `asInvoker`) and the version info are in
 `DesktopIconKeeper.Version.rc`, which `brcc32` compiles.
 

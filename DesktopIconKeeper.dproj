@@ -32,7 +32,7 @@
     <PropertyGroup Condition="'$(Base)'!=''">
         <DCC_DcuOutput>$(DCUFolder)\$(ProductVersion)\$(ProjectName)\$(Platform)\$(Config)</DCC_DcuOutput>
         <DCC_ExeOutput>.Output\$(Platform)\$(Config)</DCC_ExeOutput>
-        <DCC_UnitSearchPath>src\core;src\data;src\ui;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
+        <DCC_UnitSearchPath>src\core;src\data;src\ui;3thParty\mvrCommon\src\core;3thParty\mvrCommon\src\win;3thParty\mvrCommon\src\ui;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
         <DCC_Namespace>Winapi;System.Win;Vcl;Vcl.Imaging;System;Xml;Data;Datasnap;Web;Soap;$(DCC_Namespace)</DCC_Namespace>
         <DCC_E>false</DCC_E>
         <DCC_F>false</DCC_F>
