@@ -80,12 +80,15 @@ $sums | ForEach-Object { Write-Output "SHA-256: $_" }
 
 if ($Publish) {
   $tag = "v$version"
-  # Opgeloste punten: de issues die sinds de vorige release als afgerond zijn gesloten (bij de eerste release: alle).
-  $previous = (& gh release list --repo mvanrijnen/DesktopIconKeeper --limit 1 --exclude-drafts --json publishedAt --jq '.[0].publishedAt')
-  $search = 'reason:completed'
-  if ($previous) { $search += " closed:>$previous" }
-  $issues = (& gh issue list --repo mvanrijnen/DesktopIconKeeper --state closed --limit 500 --search $search --json number,title) | ConvertFrom-Json
+  # Resolved issues: alle als afgerond gesloten issues die nog in geen enkele eerdere release-notes staan (#n).
+  # Op nummer en niet op datum: een release kan later bijgewerkt zijn met issues die na zijn publicatie zijn gesloten.
+  $listed = @{}
+  $bodies = (& gh release list --repo mvanrijnen/DesktopIconKeeper --limit 200 --exclude-drafts --json tagName --jq '.[].tagName') |
+    ForEach-Object { & gh release view $_ --repo mvanrijnen/DesktopIconKeeper --json body --jq '.body' }
+  foreach ($match in [regex]::Matches(($bodies -join "`n"), '(?m)^- #(\d+) ')) { $listed[[int]$match.Groups[1].Value] = $true }
+  $issues = (& gh issue list --repo mvanrijnen/DesktopIconKeeper --state closed --limit 500 --search 'reason:completed' --json number,title) | ConvertFrom-Json
   if ($LASTEXITCODE -ne 0) { throw "gh issue list mislukt ($LASTEXITCODE)" }
+  $issues = @($issues | Where-Object { -not $listed.ContainsKey([int]$_.number) })
   $fixed = ''
   if ($issues) {
     $fixed = "## Resolved issues`n`n" + (($issues | Sort-Object number | ForEach-Object { "- #$($_.number) $($_.title)" }) -join "`n") + "`n"
