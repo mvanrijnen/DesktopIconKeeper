@@ -6,9 +6,11 @@ program DesktopIconKeeper;
 {$R 'DesktopIconKeeper.Version.res' 'DesktopIconKeeper.Version.rc'}
 
 uses
-  Winapi.Windows,
+  // Eerst: beperkt het DLL-zoekpad tot System32 voordat een andere unit een DLL op naam laadt.
+  mvr.Win.DllSearch,
   System.SysUtils,
   Vcl.Forms,
+  mvr.Win.SingleInstance,
   IconKeeper.Core.DesktopShell in 'src\core\IconKeeper.Core.DesktopShell.pas',
   IconKeeper.Core.DisplayConfig in 'src\core\IconKeeper.Core.DisplayConfig.pas',
   IconKeeper.Core.Engine in 'src\core\IconKeeper.Core.Engine.pas',
@@ -18,25 +20,22 @@ uses
   IconKeeper.UI.TrayForm in 'src\ui\IconKeeper.UI.TrayForm.pas';
 
 const
-  // Local\ = per sessie: elke aangemelde gebruiker (ook via RDP) krijgt zijn eigen instantie.
-  scSingleInstanceMutex = 'Local\DesktopIconKeeper.SingleInstance';
+  // Mutex Local\DesktopIconKeeper.SingleInstance: per sessie, dus elke aangemelde gebruiker (ook via RDP) krijgt
+  // zijn eigen instantie.
+  scInstanceName = 'DesktopIconKeeper';
   scApplicationTitle = 'DesktopIconKeeper';
 
 procedure RunApplication;
 var
-  lMutex: THandle;
+  lInstance: TSingleInstance;
   lTrayForm: TTrayForm;
 begin
-  lMutex := CreateMutex(nil, False, scSingleInstanceMutex);
-  if (lMutex = 0) or (GetLastError = ERROR_ALREADY_EXISTS) then
-  begin
-    if lMutex <> 0 then
-    begin
-      CloseHandle(lMutex);
-    end;
-    exit;
-  end;
+  lInstance := nil;
   try
+    lInstance := TSingleInstance.Create(scInstanceName);
+    // Draait er al een: die zit in de tray en heeft geen venster om te tonen, dus gewoon stoppen.
+    if not lInstance.IsFirst then
+      exit;
     Application.Initialize;
     Application.MainFormOnTaskbar := False;
     Application.ShowMainForm := False;
@@ -44,7 +43,7 @@ begin
     Application.CreateForm(TTrayForm, lTrayForm);
     Application.Run;
   finally
-    CloseHandle(lMutex);
+    FreeAndNil(lInstance);
   end;
 end;
 

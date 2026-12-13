@@ -119,6 +119,8 @@ From mvrCommon (`3thParty\mvrCommon\docs\units.md`):
 | `mvr.UI.Theme` | light/dark theme (VCL styles) |
 | `mvr.Win.Autostart` | start with Windows: `HKCU\...\CurrentVersion\Run`, value `DesktopIconKeeper` |
 | `mvr.Win.Shell` | opens the release page (https only) and the log |
+| `mvr.Win.SingleInstance` | one instance per user session (mutex `Local\DesktopIconKeeper.SingleInstance`) |
+| `mvr.Win.DllSearch` | first unit of the dpr: DLLs loaded by name only come from System32 |
 
 Explorer calls are cross-process COM in an STA: messages are pumped during such a call. The engine
 therefore guards against re-entry (`FIsBusy`) and defers display changes (`FIsChangePending`). Keep
