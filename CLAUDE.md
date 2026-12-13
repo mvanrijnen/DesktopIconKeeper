@@ -26,7 +26,7 @@ configuration and restores them when that configuration returns. The house rules
 - Everything on GitHub is **English**: README, `docs\*.md` (update the matching doc with every feature), issues,
   commit messages, release notes. The app UI is Dutch (source) + English: every resourcestring use goes through
   `_()` (`mvr.Core.Lang`), translations in `lang\en.po`; run `python 3thParty\mvrCommon\tools\i18n.py update` and `check` after
-  changing texts. Theme (system/light/dark) via VCL styles in `styles\` (`IconKeeper.UI.Theme`). Every change gets an issue, closed from the
+  changing texts. Theme (system/light/dark) via VCL styles in `3thParty\mvrCommon\styles\` (`mvr.UI.Theme`). Every change gets an issue, closed from the
   commit (`Fixes #n`); commits I write are authored `Claude <noreply@anthropic.com>` with the user as co-author.
 
 ## mvrCommon (shared code)

@@ -54,7 +54,7 @@ uses
   System.UITypes,
   Vcl.Dialogs,
   mvr.Core.Lang,
-  IconKeeper.UI.Theme;
+  mvr.UI.Theme;
 
 const
   cDesignPpi = 96;

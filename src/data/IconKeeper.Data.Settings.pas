@@ -70,7 +70,7 @@ type
     property ShiftMarginPx: Integer read FShiftMarginPx write FShiftMarginPx;
     /// <summary>Taal van de UI: 'system', 'nl' of 'en' (mvr.Core.Lang).</summary>
     property Language: string read FLanguage write FLanguage;
-    /// <summary>Thema: 'system', 'light' of 'dark' (IconKeeper.UI.Theme).</summary>
+    /// <summary>Thema: 'system', 'light' of 'dark' (mvr.UI.Theme).</summary>
     property Theme: string read FTheme write FTheme;
     /// <summary>Balloon-meldingen tonen.</summary>
     property BalloonsEnabled: Boolean read FBalloonsEnabled write FBalloonsEnabled;

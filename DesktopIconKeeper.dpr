@@ -16,7 +16,6 @@ uses
   IconKeeper.Data.Layouts in 'src\data\IconKeeper.Data.Layouts.pas',
   IconKeeper.Data.Settings in 'src\data\IconKeeper.Data.Settings.pas',
   IconKeeper.UI.SettingsForm in 'src\ui\IconKeeper.UI.SettingsForm.pas',
-  IconKeeper.UI.Theme in 'src\ui\IconKeeper.UI.Theme.pas',
   IconKeeper.UI.TrayForm in 'src\ui\IconKeeper.UI.TrayForm.pas';
 
 const

@@ -40,8 +40,8 @@ python 3thParty\mvrCommon\tools\i18n.py check      :: fails when a text has no E
 
 ## Theme
 
-`IconKeeper.UI.Theme` switches between the VCL styles *Windows11 Modern Light* and *Windows11 Modern Dark*
-(`styles\*.vsf`, embedded as `VCLSTYLE` resources). `TStyleManager.TrySetStyle` recreates every window;
+`mvr.UI.Theme` (mvrCommon) switches between the VCL styles *Windows11 Modern Light* and *Windows11 Modern
+Dark* (`3thParty\mvrCommon\styles\*.vsf`, embedded as `VCLSTYLE` resources). `TStyleManager.TrySetStyle` recreates every window;
 the hidden tray form registers for session notifications again in `CreateWnd`.
 
 ## Version
@@ -105,7 +105,6 @@ and `src\ui` (`IconKeeper.UI.*`).
 | `IconKeeper.Data.Layouts` | `layouts.json` |
 | `IconKeeper.Data.Settings` | `settings.json` |
 | `IconKeeper.UI.SettingsForm` | settings window |
-| `IconKeeper.UI.Theme` | light/dark theme (VCL styles) |
 | `IconKeeper.UI.TrayForm` | hidden main form: tray icon, menu, system messages |
 
 From mvrCommon (`3thParty\mvrCommon\docs\units.md`):
@@ -115,6 +114,7 @@ From mvrCommon (`3thParty\mvrCommon\docs\units.md`):
 | `mvr.Core.Lang` | UI language: `_()`, the embedded English catalogues |
 | `mvr.Core.Files` | data folder (`TAppPaths`) and atomic writes (`TAtomicFile`) |
 | `mvr.Core.Log` | text log with rotation (1 MB, one backup) |
+| `mvr.UI.Theme` | light/dark theme (VCL styles) |
 | `mvr.Win.Autostart` | start with Windows: `HKCU\...\CurrentVersion\Run`, value `DesktopIconKeeper` |
 
 Explorer calls are cross-process COM in an STA: messages are pumped during such a call. The engine

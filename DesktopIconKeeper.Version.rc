@@ -15,6 +15,6 @@
 LANG_EN RCDATA "lang\\en.po"
 MVR_LANG_EN RCDATA "3thParty\\mvrCommon\\lang\\en.po"
 
-// VCL-stijlen voor het thema (IconKeeper.UI.Theme); Vcl.Styles laadt elke VCLSTYLE-resource.
-WINDOWS11MODERNLIGHT VCLSTYLE "styles\\Windows11ModernLight.vsf"
-WINDOWS11MODERNDARK VCLSTYLE "styles\\Windows11ModernDark.vsf"
+// VCL-stijlen voor het thema (mvr.UI.Theme), uit mvrCommon; Vcl.Styles laadt elke VCLSTYLE-resource.
+WINDOWS11MODERNLIGHT VCLSTYLE "3thParty\\mvrCommon\\styles\\Windows11ModernLight.vsf"
+WINDOWS11MODERNDARK VCLSTYLE "3thParty\\mvrCommon\\styles\\Windows11ModernDark.vsf"

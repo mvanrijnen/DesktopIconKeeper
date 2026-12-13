@@ -110,10 +110,10 @@ uses
   System.IOUtils,
   mvr.Core.Files,
   mvr.Core.Lang,
+  mvr.UI.Theme,
   mvr.Win.Autostart,
   IconKeeper.Core.DisplayConfig,
-  IconKeeper.UI.SettingsForm,
-  IconKeeper.UI.Theme;
+  IconKeeper.UI.SettingsForm;
 
 const
   // WM_WTSSESSION_CHANGE-codes (wParam); de varianten in Winapi.Windows zijn deprecated.

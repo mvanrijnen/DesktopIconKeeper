@@ -78,7 +78,6 @@
         <DCCReference Include="src\data\IconKeeper.Data.Layouts.pas"/>
         <DCCReference Include="src\data\IconKeeper.Data.Settings.pas"/>
         <DCCReference Include="src\ui\IconKeeper.UI.SettingsForm.pas"/>
-        <DCCReference Include="src\ui\IconKeeper.UI.Theme.pas"/>
         <DCCReference Include="src\ui\IconKeeper.UI.TrayForm.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
