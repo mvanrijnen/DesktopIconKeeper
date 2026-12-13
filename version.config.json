@@ -1,0 +1,9 @@
+{
+  "name": "DesktopIconKeeper",
+  "description": "DesktopIconKeeper - onthoudt bureaublad-indelingen per schermconfiguratie",
+  "company": "mvanrijnen",
+  "copyright": "Maurits van Rijnen, MIT-licentie",
+  "scheme": "date",
+  "language": "0413",
+  "counter": "continuous"
+}

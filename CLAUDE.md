@@ -13,9 +13,9 @@ configuration and restores them when that configuration returns. The house rules
 - Explorer calls are cross-process COM in an STA: messages are pumped during those calls. The engine
   therefore guards re-entry (`FIsBusy`) and defers display changes (`FIsChangePending`). Keep that
   intact when changing the engine.
-- Version `yyyy.mm.dd.xxx`, xxx a continuous build number that is never reset: `tools\NextVersion.ps1` (counter in
+- Version `yyyy.mm.dd.xxx`, xxx a continuous build number that is never reset: `3thParty\mvrCommon\tools\NextVersion.ps1` (settings in `version.config.json`, counter in
   git-ignored `BuildNumber.json`) writes the git-ignored `DesktopIconKeeper.VersionInfo.rc`, included by
-  `DesktopIconKeeper.Version.rc`. The build cmd calls it; the IDE/MSBuild through `tools\Version.targets`.
+  `DesktopIconKeeper.Version.rc`. The build cmd calls it; the IDE/MSBuild through `3thParty\mvrCommon\tools\Version.targets`.
 - Update check (`mvr.Win.UpdateCheck` from mvrCommon, menu + daily timer in the tray form): every release must carry
   `version.json` (written and uploaded by `make-release.ps1`); its download count is the number of update checks
   (`.github/workflows/stats.yml` → `downloads.csv` on the orphan branch `stats`). When test-running a build, set

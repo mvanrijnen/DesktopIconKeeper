@@ -1,7 +1,7 @@
 /* Resources voor DesktopIconKeeper: manifest (PerMonitorV2-DPI, common
    controls v6) en versie-info
-   (die laatste genereert tools\NextVersion.ps1 bij elke build in
-   DesktopIconKeeper.VersionInfo.rc: yyyy.mm.dd.xxx). Bewust een eigen .rc/.res-naam: de IDE
+   (die laatste genereert 3thParty\mvrCommon\tools\NextVersion.ps1 bij elke build in
+   DesktopIconKeeper.VersionInfo.rc: yyyy.mm.dd.xxx, instellingen in version.config.json). Bewust een eigen .rc/.res-naam: de IDE
    herschrijft DesktopIconKeeper.res zelf en zou het manifest overschrijven.
    .Build\build.cmd compileert dit met brcc32; de IDE/MSBuild via het
    RcCompile-item en de {$R ... '...rc'}-regel in de .dpr. */

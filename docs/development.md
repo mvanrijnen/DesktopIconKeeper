@@ -47,10 +47,11 @@ the hidden tray form registers for session notifications again in `CreateWnd`.
 ## Version
 
 Every build gets `YYYY.MM.DD.XXX`: the build date and a continuous build number that is never reset.
-`tools\NextVersion.ps1` raises the counter in `BuildNumber.json` (git-ignored, per machine) and writes
-`DesktopIconKeeper.VersionInfo.rc` (git-ignored), which `DesktopIconKeeper.Version.rc` includes.
-`build_DesktopIconKeeper.cmd` calls the script; in the IDE or MSBuild `tools\Version.targets` does it
-before the resource compilation.
+`3thParty\mvrCommon\tools\NextVersion.ps1` raises the counter in `BuildNumber.json` (git-ignored, per machine)
+and writes `DesktopIconKeeper.VersionInfo.rc` (git-ignored), which `DesktopIconKeeper.Version.rc` includes. Its
+settings (name, description, copyright, language, continuous counter) are in `version.config.json`.
+`build_DesktopIconKeeper.cmd` calls the script; in the IDE or MSBuild `3thParty\mvrCommon\tools\Version.targets`
+does it before the resource compilation.
 
 ## Release
 
@@ -58,6 +59,9 @@ before the resource compilation.
 tools\make-release.ps1              # Release build + zip, setup.exe, msi and version.json in .Output\Win64\Release\dist
 tools\make-release.ps1 -Publish     # the same, then a GitHub release v<version> with the files
 ```
+
+`make-release.ps1` uses the shared release helpers in `3thParty\mvrCommon\tools\Release.psm1` (version, MSI
+version, `version.json`, `SHA256SUMS.txt`, the resolved issues of the release notes).
 
 `version.json` is the file the update check downloads first (`mvr.Win.UpdateCheck`); every
 release must have it, otherwise the app falls back to the GitHub API and the check is not counted.

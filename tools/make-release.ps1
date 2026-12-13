@@ -5,7 +5,8 @@
 #   version.json                                    klein bestand dat de versiecontrole van de app eerst downloadt
 #                                                   (mvr.Win.UpdateCheck); GitHub telt de downloads ervan,
 #                                                   dus dat is het aantal versiecontroles. Niet in SHA256SUMS.txt.
-# De versie (yyyy.mm.dd.xxx) komt uit de versie-info van de exe; elke build hoogt xxx op (tools\NextVersion.ps1).
+# De versie (yyyy.mm.dd.xxx) komt uit de versie-info van de exe; elke build hoogt xxx op (mvrCommon\tools\NextVersion.ps1).
+# De gedeelde stappen (versie, MSI-versie, version.json, SHA256SUMS, resolved issues) komen uit mvrCommon\tools\Release.psm1.
 # Benodigd: Inno Setup 6 (winget install JRSoftware.InnoSetup) en WiX 5 (dotnet tool install --global wix --version 5.0.2,
 # daarna wix extension add -g WixToolset.UI.wixext/5.0.2 en WixToolset.Util.wixext/5.0.2). WiX 6+ vraagt een aparte
 # licentie (OSMF EULA): blijf op 5.
@@ -20,6 +21,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+Import-Module (Join-Path $root '3thParty\mvrCommon\tools\Release.psm1') -Force
+$repo = 'mvanrijnen/DesktopIconKeeper'
 $release = Join-Path $root '.Output\Win64\Release'
 $dist = Join-Path $release 'dist'
 $exe = Join-Path $release 'DesktopIconKeeper.exe'
@@ -28,18 +31,9 @@ if (-not $NoBuild) {
   & cmd /c "`"$root\build_DesktopIconKeeper.cmd`" Release"
   if ($LASTEXITCODE -ne 0) { throw "Build mislukt ($LASTEXITCODE)" }
 }
-if (-not (Test-Path $exe)) { throw "Geen Release-build gevonden: $exe" }
-$version = (Get-Item $exe).VersionInfo.FileVersion
-if ($version -notmatch '^(\d{4})\.(\d{2})\.(\d{2})\.(\d{3,5})$') { throw "Onverwachte versie: $version" }
-# MSI: major <= 255, minor <= 255, build <= 65535; xxx loopt door, dus yy.mm.xxx stijgt altijd.
-$msiVersion = '{0}.{1}.{2}' -f ([int]$Matches[1] - 2000), [int]$Matches[2], [int]$Matches[4]
-
-function Find-Tool([string]$name, [string[]]$candidates) {
-  foreach ($c in $candidates) { if ($c -and (Test-Path $c)) { return $c } }
-  $cmd = Get-Command $name -ErrorAction SilentlyContinue
-  if ($cmd) { return $cmd.Source }
-  throw "$name niet gevonden (zie de kop van dit script)"
-}
+$version = Get-ExeVersion -Path $exe
+# MSI: yy.mm.xxx; xxx loopt door (nooit teruggezet), dus de MSI-versie stijgt altijd.
+$msiVersion = ConvertTo-MsiVersion -Version $version
 $iscc = Find-Tool 'ISCC.exe' @("$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe")
 $wix = Find-Tool 'wix.exe' @("$env:USERPROFILE\.dotnet\tools\wix.exe")
 $wixVersion = (& $wix --version)
@@ -63,9 +57,7 @@ if ($LASTEXITCODE -ne 0) { throw "ISCC mislukt ($LASTEXITCODE)" }
 $setup = Join-Path $dist "DesktopIconKeeper-$version-setup.exe"
 
 # 3. MSI, met de licentiepagina als RTF uit LICENSE.
-$rtf = Join-Path $stage 'License.rtf'
-$body = (Get-Content -Raw (Join-Path $root 'LICENSE')).Replace('\', '\\').Replace('{', '\{').Replace('}', '\}') -replace "`r?`n", "\par`r`n"
-[IO.File]::WriteAllText($rtf, "{\rtf1\ansi\deff0{\fonttbl{\f0 Segoe UI;}}\fs18`r`n$body}", [Text.Encoding]::ASCII)
+$rtf = ConvertTo-LicenseRtf -LicenseFile (Join-Path $root 'LICENSE') -OutputFile (Join-Path $stage 'License.rtf')
 $msi = Join-Path $dist "DesktopIconKeeper-$version-win64.msi"
 & $wix build -arch x64 -ext WixToolset.UI.wixext -ext WixToolset.Util.wixext -d "ProductVersion=$msiVersion" -d "FullVersion=$version" -d "StageDir=$stage" -d "LicenseRtf=$rtf" -o $msi (Join-Path $root 'installer\DesktopIconKeeper.wxs')
 if ($LASTEXITCODE -ne 0) { throw "wix build mislukt ($LASTEXITCODE)" }
@@ -73,15 +65,12 @@ Remove-Item ([IO.Path]::ChangeExtension($msi, '.wixpdb')) -Force -ErrorAction Si
 Remove-Item $stage -Recurse -Force
 
 $files = @($zip, $setup, $msi)
-$sums = $files | ForEach-Object { '{0}  {1}' -f (Get-FileHash -Algorithm SHA256 $_).Hash.ToLower(), (Split-Path -Leaf $_) }
+$sums = Write-Sha256Sums -Files $files -OutputDir $dist
 $sumsFile = Join-Path $dist 'SHA256SUMS.txt'
-[IO.File]::WriteAllLines($sumsFile, [string[]]$sums)
 
 # 4. version.json: dezelfde velden als het antwoord van de GitHub-API, zodat de app beide hetzelfde leest.
 $tag = "v$version"
-$versionJson = Join-Path $dist 'version.json'
-$json = '{"tag_name":"' + $tag + '","html_url":"https://github.com/mvanrijnen/DesktopIconKeeper/releases/tag/' + $tag + '"}'
-[IO.File]::WriteAllText($versionJson, $json, (New-Object Text.UTF8Encoding($false)))
+$versionJson = New-VersionJson -Repo $repo -Version $version -OutputDir $dist
 
 Write-Output "Versie:  $version (MSI $msiVersion)"
 Write-Output "Bestand: $versionJson"
@@ -90,18 +79,7 @@ $sums | ForEach-Object { Write-Output "SHA-256: $_" }
 
 if ($Publish) {
   # Resolved issues: alle als afgerond gesloten issues die nog in geen enkele eerdere release-notes staan (#n).
-  # Op nummer en niet op datum: een release kan later bijgewerkt zijn met issues die na zijn publicatie zijn gesloten.
-  $listed = @{}
-  $bodies = (& gh release list --repo mvanrijnen/DesktopIconKeeper --limit 200 --exclude-drafts --json tagName --jq '.[].tagName') |
-    ForEach-Object { & gh release view $_ --repo mvanrijnen/DesktopIconKeeper --json body --jq '.body' }
-  foreach ($match in [regex]::Matches(($bodies -join "`n"), '(?m)^- #(\d+) ')) { $listed[[int]$match.Groups[1].Value] = $true }
-  $issues = (& gh issue list --repo mvanrijnen/DesktopIconKeeper --state closed --limit 500 --search 'reason:completed' --json number,title) | ConvertFrom-Json
-  if ($LASTEXITCODE -ne 0) { throw "gh issue list mislukt ($LASTEXITCODE)" }
-  $issues = @($issues | Where-Object { -not $listed.ContainsKey([int]$_.number) })
-  $fixed = ''
-  if ($issues) {
-    $fixed = "## Resolved issues`n`n" + (($issues | Sort-Object number | ForEach-Object { "- #$($_.number) $($_.title)" }) -join "`n") + "`n"
-  }
+  $fixed = Get-ResolvedIssuesMarkdown -Repo $repo
   $text = @"
 $Notes
 
@@ -125,6 +103,6 @@ $($sums -join "`n")
 "@
   $notesFile = Join-Path $dist 'release-notes.md'
   [IO.File]::WriteAllText($notesFile, $text.Trim(), (New-Object Text.UTF8Encoding($false)))
-  & gh release create $tag $zip $setup $msi $sumsFile $versionJson --repo mvanrijnen/DesktopIconKeeper --title "DesktopIconKeeper $version" --notes-file $notesFile
+  & gh release create $tag $zip $setup $msi $sumsFile $versionJson --repo $repo --title "DesktopIconKeeper $version" --notes-file $notesFile
   if ($LASTEXITCODE -ne 0) { throw "gh release create mislukt ($LASTEXITCODE)" }
 }
