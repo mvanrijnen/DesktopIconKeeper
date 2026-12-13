@@ -64,7 +64,7 @@ Name: "{autoprograms}\DesktopIconKeeper"; Filename: "{app}\DesktopIconKeeper.exe
 Name: "{autodesktop}\DesktopIconKeeper"; Filename: "{app}\DesktopIconKeeper.exe"; Tasks: desktopicon
 
 [Registry]
-; Dezelfde waarde als de app zelf schrijft (IconKeeper.Core.Autostart): naam DesktopIconKeeper, "<pad>" tussen quotes.
+; Dezelfde waarde als de app zelf schrijft (mvr.Win.Autostart): naam DesktopIconKeeper, "<pad>" tussen quotes.
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "DesktopIconKeeper"; ValueData: """{app}\DesktopIconKeeper.exe"""; Flags: uninsdeletevalue; Tasks: autostart
 
 [Run]

@@ -257,10 +257,6 @@ msgstr "Settings file %s is not a valid JSON object."
 msgid "Kan %s niet lezen: %s"
 msgstr "Cannot read %s: %s"
 
-#: IconKeeper.Core.Autostart
-msgid "Kan registersleutel HKCU\\%s niet openen."
-msgstr "Cannot open registry key HKCU\\%s."
-
 #: IconKeeper.UI.TrayForm
 msgid "Laatste save: %s"
 msgstr "Last saved: %s"

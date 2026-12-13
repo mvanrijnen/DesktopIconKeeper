@@ -110,7 +110,7 @@ uses
   System.IOUtils,
   mvr.Core.Files,
   mvr.Core.Lang,
-  IconKeeper.Core.Autostart,
+  mvr.Win.Autostart,
   IconKeeper.Core.DisplayConfig,
   IconKeeper.UI.SettingsForm,
   IconKeeper.UI.Theme;
@@ -133,6 +133,8 @@ const
   scLogFile = 'DesktopIconKeeper.log';
   // Map onder %APPDATA% met de bestanden hierboven.
   scDataFolderName = 'DesktopIconKeeper';
+  // Naam van de waarde onder HKCU\...\CurrentVersion\Run; de installers schrijven dezelfde.
+  scAutostartValue = 'DesktopIconKeeper';
   scOpenVerb = 'open';
   scTimeFormat = 'dd-mm-yyyy hh:nn';
   scMenuLayoutFormat = '%s   (%s)';
@@ -474,7 +476,7 @@ begin
   lItem := AddMenuItem(lItems, _(rsMenuSettings), HandleSettings);
   lItem.Enabled := not FIsSettingsOpen;
   lItem := AddMenuItem(lItems, _(rsMenuAutostart), HandleAutostartToggle);
-  lItem.Checked := TAutostart.IsEnabled;
+  lItem.Checked := TAutostart.IsEnabled(scAutostartValue);
   AddMenuItem(lItems, _(rsMenuOpenLog), HandleOpenLog);
   lItem := AddMenuItem(lItems, _(rsMenuCheckForUpdates), HandleCheckForUpdates);
   lItem.Enabled := not FIsUpdateCheckRunning;
@@ -622,7 +624,7 @@ end;
 procedure TTrayForm.HandleAutostartToggle(Sender: TObject);
 begin
   try
-    TAutostart.SetEnabled(not TAutostart.IsEnabled);
+    TAutostart.SetEnabled(scAutostartValue, not TAutostart.IsEnabled(scAutostartValue));
   except
     on E: Exception do
     begin

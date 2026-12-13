@@ -9,7 +9,6 @@ uses
   Winapi.Windows,
   System.SysUtils,
   Vcl.Forms,
-  IconKeeper.Core.Autostart in 'src\core\IconKeeper.Core.Autostart.pas',
   IconKeeper.Core.DesktopShell in 'src\core\IconKeeper.Core.DesktopShell.pas',
   IconKeeper.Core.DisplayConfig in 'src\core\IconKeeper.Core.DisplayConfig.pas',
   IconKeeper.Core.Engine in 'src\core\IconKeeper.Core.Engine.pas',

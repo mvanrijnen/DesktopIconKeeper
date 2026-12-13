@@ -71,7 +71,6 @@
         <RcCompile Include="DesktopIconKeeper.Version.rc">
             <Form>DesktopIconKeeper.Version.res</Form>
         </RcCompile>
-        <DCCReference Include="src\core\IconKeeper.Core.Autostart.pas"/>
         <DCCReference Include="src\core\IconKeeper.Core.DesktopShell.pas"/>
         <DCCReference Include="src\core\IconKeeper.Core.DisplayConfig.pas"/>
         <DCCReference Include="src\core\IconKeeper.Core.Engine.pas"/>

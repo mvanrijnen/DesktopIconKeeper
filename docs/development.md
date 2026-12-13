@@ -98,7 +98,6 @@ and `src\ui` (`IconKeeper.UI.*`).
 
 | Unit | Role |
 |---|---|
-| `IconKeeper.Core.Autostart` | `HKCU\...\CurrentVersion\Run` |
 | `IconKeeper.Core.DesktopShell` | shell/desktop access: read and place icons, folder flags |
 | `IconKeeper.Core.DisplayConfig` | configuration key and description; matching and converting shifted displays |
 | `IconKeeper.Core.Engine` | detection engine (state machine) |
@@ -116,6 +115,7 @@ From mvrCommon (`3thParty\mvrCommon\docs\units.md`):
 | `mvr.Core.Lang` | UI language: `_()`, the embedded English catalogues |
 | `mvr.Core.Files` | data folder (`TAppPaths`) and atomic writes (`TAtomicFile`) |
 | `mvr.Core.Log` | text log with rotation (1 MB, one backup) |
+| `mvr.Win.Autostart` | start with Windows: `HKCU\...\CurrentVersion\Run`, value `DesktopIconKeeper` |
 
 Explorer calls are cross-process COM in an STA: messages are pumped during such a call. The engine
 therefore guards against re-entry (`FIsBusy`) and defers display changes (`FIsChangePending`). Keep
