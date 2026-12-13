@@ -16,7 +16,7 @@ configuration and restores them when that configuration returns. The house rules
 - Version `yyyy.mm.dd.xxx`, xxx a continuous build number that is never reset: `tools\NextVersion.ps1` (counter in
   git-ignored `BuildNumber.json`) writes the git-ignored `DesktopIconKeeper.VersionInfo.rc`, included by
   `DesktopIconKeeper.Version.rc`. The build cmd calls it; the IDE/MSBuild through `tools\Version.targets`.
-- Update check (`IconKeeper.Core.UpdateCheck`, menu + daily timer in the tray form): every release must carry
+- Update check (`mvr.Win.UpdateCheck` from mvrCommon, menu + daily timer in the tray form): every release must carry
   `version.json` (written and uploaded by `make-release.ps1`); its download count is the number of update checks
   (`.github/workflows/stats.yml` → `downloads.csv` on the orphan branch `stats`). When test-running a build, set
   `checkForUpdates` to false in settings.json, or the check a minute after start counts as a real user.

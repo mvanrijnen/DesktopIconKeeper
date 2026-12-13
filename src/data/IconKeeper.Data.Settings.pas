@@ -78,7 +78,7 @@ type
     property LoggingEnabled: Boolean read FLoggingEnabled write FLoggingEnabled;
     /// <summary>Automatische detectie gepauzeerd (blijft bewaard over herstarts heen).</summary>
     property Paused: Boolean read FPaused write FPaused;
-    /// <summary>Eén keer per dag bij GitHub controleren op een nieuwe versie (IconKeeper.Core.UpdateCheck).</summary>
+    /// <summary>Eén keer per dag bij GitHub controleren op een nieuwe versie (mvr.Win.UpdateCheck).</summary>
     property CheckForUpdates: Boolean read FCheckForUpdates write FCheckForUpdates;
     /// <summary>Lokale datum (yyyy-mm-dd) van de laatste geslaagde versiecontrole; leeg = nog nooit.</summary>
     property LastUpdateCheck: string read FLastUpdateCheck write FLastUpdateCheck;

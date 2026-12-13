@@ -14,27 +14,16 @@ uses
   Vcl.ExtCtrls,
   Vcl.Forms,
   Vcl.Menus,
+  mvr.Core.CallbackGuard,
   mvr.Core.Log,
+  mvr.Core.UpdateCheck,
   IconKeeper.Core.Engine,
-  IconKeeper.Core.UpdateCheck,
   IconKeeper.Data.Layouts,
   IconKeeper.Data.Settings;
 
 type
   /// <summary>Verborgen hoofdformulier met tray-icoon.</summary>
   TTrayForm = class(TForm)
-  private
-    type
-      /// <summary>Geldig zolang het formulier leeft; een achtergrondthread levert zijn resultaat alleen af als dat zo is.</summary>
-      TCallbackGuard = class(TInterfacedObject)
-      private
-        FIsValid: Boolean;
-      public
-        /// <summary>Maakt een geldige guard.</summary>
-        constructor Create;
-        /// <summary>False zodra het formulier wordt afgebroken.</summary>
-        property IsValid: Boolean read FIsValid write FIsValid;
-      end;
   private
     FSettings: TAppSettings;
     FStore: TLayoutStore;
@@ -46,15 +35,15 @@ type
     FMenuKeys: TArray<string>;
     FIsSettingsOpen: Boolean;
     FUpdateTimer: TTimer;
-    FUpdateGuard: TCallbackGuard;
-    FUpdateGuardRef: IInterface;
+    /// <summary>Geldig zolang het formulier leeft; een achtergrondthread levert zijn resultaat alleen af als dat zo is.</summary>
+    FUpdateGuard: ICallbackGuard;
     FIsUpdateCheckRunning: Boolean;
-    FAvailableRelease: TLatestRelease;
+    FAvailableRelease: TReleaseInfo;
     FIsUpdateBalloon: Boolean;
     procedure InitializeStorage;
     procedure BuildUpdateTimer;
     procedure StartUpdateCheck(const AIsInteractive: Boolean);
-    procedure FinishUpdateCheck(const AIsOk: Boolean; const ARelease: TLatestRelease; const AError: string; const AIsInteractive: Boolean);
+    procedure FinishUpdateCheck(const AIsOk: Boolean; const ARelease: TReleaseInfo; const AError: string; const AIsInteractive: Boolean);
     procedure OpenReleasePage(const AUrl: string);
     function GetTodayText: string;
     procedure BuildTrayIcon;
@@ -110,8 +99,11 @@ uses
   System.IOUtils,
   mvr.Core.Files,
   mvr.Core.Lang,
+  mvr.Core.Version,
   mvr.UI.Theme,
   mvr.Win.Autostart,
+  mvr.Win.Shell,
+  mvr.Win.UpdateCheck,
   IconKeeper.Core.DisplayConfig,
   IconKeeper.UI.SettingsForm;
 
@@ -135,7 +127,10 @@ const
   scDataFolderName = 'DesktopIconKeeper';
   // Naam van de waarde onder HKCU\...\CurrentVersion\Run; de installers schrijven dezelfde.
   scAutostartValue = 'DesktopIconKeeper';
-  scOpenVerb = 'open';
+  // Repository van de releases voor de versiecontrole, en de User-Agent die GitHub eist.
+  scRepoOwner = 'mvanrijnen';
+  scRepoName = 'DesktopIconKeeper';
+  scUserAgent = 'DesktopIconKeeper';
   scTimeFormat = 'dd-mm-yyyy hh:nn';
   scMenuLayoutFormat = '%s   (%s)';
   scHintSeparator = sLineBreak;
@@ -188,21 +183,12 @@ resourcestring
   rsLogExplorerRestarted = 'TaskbarCreated ontvangen: tray-icoon opnieuw toegevoegd.';
   rsLogStopped = 'DesktopIconKeeper gestopt.';
 
-{ TTrayForm.TCallbackGuard }
-
-constructor TTrayForm.TCallbackGuard.Create;
-begin
-  inherited Create;
-  FIsValid := True;
-end;
-
 { TTrayForm }
 
 constructor TTrayForm.Create(AOwner: TComponent);
 begin
   inherited CreateNew(AOwner);
-  FUpdateGuard := TCallbackGuard.Create;
-  FUpdateGuardRef := FUpdateGuard;
+  FUpdateGuard := NewCallbackGuard;
   BorderStyle := bsNone;
   SetBounds(0, 0, 0, 0);
   FTaskbarCreatedMessage := RegisterWindowMessage(scTaskbarCreated);
@@ -223,8 +209,7 @@ end;
 destructor TTrayForm.Destroy;
 begin
   // Een versiecontrole die nog loopt, levert haar resultaat niet meer af.
-  FUpdateGuard.IsValid := False;
-  FUpdateGuardRef := nil;
+  FUpdateGuard.Invalidate;
   if FUpdateTimer <> nil then
   begin
     FUpdateTimer.Enabled := False;
@@ -641,7 +626,7 @@ begin
     HandleEngineNotify(Self, TNotifyKind.Info, _(rsAppName), Format(_(rsNoLogFile), [FLog.FileName]));
     exit;
   end;
-  ShellExecute(0, scOpenVerb, PChar(FLog.FileName), nil, nil, SW_SHOWNORMAL);
+  TShellHelper.OpenFile(FLog.FileName);
 end;
 
 procedure TTrayForm.BuildUpdateTimer;
@@ -674,28 +659,26 @@ end;
 
 procedure TTrayForm.StartUpdateCheck(const AIsInteractive: Boolean);
 var
-  lGuard: IInterface;
-  lGuardObject: TCallbackGuard;
+  lGuard: ICallbackGuard;
 begin
   if FIsUpdateCheckRunning then
     exit;
   FIsUpdateCheckRunning := True;
-  // De closures houden de guard levend (lGuard), ook als het formulier al weg is; IsValid wordt alleen op de
-  // hoofdthread gelezen en gezet.
-  lGuard := FUpdateGuardRef;
-  lGuardObject := FUpdateGuard;
+  // De closures houden de guard levend (lGuard, nooit het veld van Self), ook als het formulier al weg is.
+  lGuard := FUpdateGuard;
   TThread.CreateAnonymousThread(
     procedure
     var
       lIsOk: Boolean;
-      lRelease: TLatestRelease;
+      lRelease: TReleaseInfo;
       lError: string;
     begin
-      lIsOk := TUpdateCheck.FetchLatestRelease(lRelease, lError);
+      lIsOk := TWinUpdateCheck.FetchLatestRelease(TGitHubRepo.Create(scRepoOwner, scRepoName), scUserAgent,
+        lRelease, lError);
       TThread.Queue(nil,
         procedure
         begin
-          if (lGuard <> nil) and lGuardObject.IsValid then
+          if lGuard.IsValid then
           begin
             FinishUpdateCheck(lIsOk, lRelease, lError, AIsInteractive);
           end;
@@ -703,7 +686,7 @@ begin
     end).Start;
 end;
 
-procedure TTrayForm.FinishUpdateCheck(const AIsOk: Boolean; const ARelease: TLatestRelease; const AError: string; const AIsInteractive: Boolean);
+procedure TTrayForm.FinishUpdateCheck(const AIsOk: Boolean; const ARelease: TReleaseInfo; const AError: string; const AIsInteractive: Boolean);
 var
   lCurrent: string;
 begin
@@ -718,11 +701,12 @@ begin
     exit;
   end;
   FSettings.LastUpdateCheck := GetTodayText;
-  lCurrent := TUpdateCheck.GetAppVersion;
+  lCurrent := TAppVersion.GetFileVersion;
   FLog.Info(_(rsLogUpdateResult), [ARelease.Version, lCurrent]);
-  if (lCurrent <> '') and (TUpdateCheck.CompareVersions(ARelease.Version, lCurrent) <= 0) then
+  // Zonder eigen versie (geen versie-info) telt elke geldige release als nieuwer.
+  if not TAppVersion.IsNewer(ARelease.Version, lCurrent) then
   begin
-    FAvailableRelease := Default(TLatestRelease);
+    FAvailableRelease := Default(TReleaseInfo);
     SaveSettings;
     if AIsInteractive then
     begin
@@ -758,8 +742,9 @@ end;
 
 procedure TTrayForm.OpenReleasePage(const AUrl: string);
 begin
-  // Altijd een releasepagina van deze repository op github.com (TUpdateCheck.ParseLatestRelease).
-  ShellExecute(0, scOpenVerb, PChar(AUrl), nil, nil, SW_SHOWNORMAL);
+  // Altijd een releasepagina van deze repository op github.com (TUpdateCheck.ParseRelease); OpenHttpsUrl
+  // weigert bovendien alles wat geen veilige https-URL is.
+  TShellHelper.OpenHttpsUrl(AUrl);
 end;
 
 procedure TTrayForm.HandleOpenNewVersion(Sender: TObject);

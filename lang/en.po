@@ -53,10 +53,6 @@ msgstr "Exit"
 msgid "Annuleren"
 msgstr "Cancel"
 
-#: IconKeeper.Core.UpdateCheck
-msgid "antwoord te groot"
-msgstr "answer too large"
-
 #: IconKeeper.UI.TrayForm
 msgid "Automatisch bewaken"
 msgstr "Watch automatically"
@@ -145,10 +141,6 @@ msgstr "Detection interval (ms)"
 msgid "Donker"
 msgstr "Dark"
 
-#: IconKeeper.Core.UpdateCheck
-msgid "doorverwezen naar een onbekende server"
-msgstr "redirected to an unknown server"
-
 #: IconKeeper.Core.Engine
 msgid "eerste snapshot"
 msgstr "first snapshot"
@@ -188,10 +180,6 @@ msgstr "No layout for the exact configuration; using the one of a configuration 
 #: IconKeeper.Core.Engine
 msgid "Geen opgeslagen indeling voor deze configuratie; de huidige indeling wordt de basis."
 msgstr "No saved layout for this configuration; the current layout becomes the basis."
-
-#: IconKeeper.Core.UpdateCheck
-msgid "geen versie in het antwoord"
-msgstr "no version in the answer"
 
 #: IconKeeper.UI.TrayForm
 msgid "Gepauzeerd"

@@ -32,7 +32,7 @@ An icon's identity is its parsing name: the full path or the CLSID string.
 
 ## Update check
 
-`IconKeeper.Core.UpdateCheck` runs on a background thread, once a day (setting **Check daily for a new
+The update check (`mvr.Win.UpdateCheck` from mvrCommon) runs on a background thread, once a day (setting **Check daily for a new
 version**) or from the menu:
 
 1. HTTPS GET `https://github.com/mvanrijnen/DesktopIconKeeper/releases/latest/download/version.json`, a
@@ -45,7 +45,7 @@ version**) or from the menu:
 
 The request carries the user agent `DesktopIconKeeper` and nothing else: no ID, no version, no data
 about your PC or your layouts. GitHub sees your IP address, as with any web request. The answer may be
-at most 1 MB, the tag must be `v<yyyy.mm.dd.xxx>`, and the only page the tool will open is a release
+at most 1 MB, the tag must be a version number (`v<yyyy.mm.dd.xxx>`), and the only page the tool will open is a release
 page of this repository. Nothing is downloaded or run. WinHTTP (with the system proxy) checks the
 certificates.
 

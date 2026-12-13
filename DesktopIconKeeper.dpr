@@ -12,7 +12,6 @@ uses
   IconKeeper.Core.DesktopShell in 'src\core\IconKeeper.Core.DesktopShell.pas',
   IconKeeper.Core.DisplayConfig in 'src\core\IconKeeper.Core.DisplayConfig.pas',
   IconKeeper.Core.Engine in 'src\core\IconKeeper.Core.Engine.pas',
-  IconKeeper.Core.UpdateCheck in 'src\core\IconKeeper.Core.UpdateCheck.pas',
   IconKeeper.Data.Layouts in 'src\data\IconKeeper.Data.Layouts.pas',
   IconKeeper.Data.Settings in 'src\data\IconKeeper.Data.Settings.pas',
   IconKeeper.UI.SettingsForm in 'src\ui\IconKeeper.UI.SettingsForm.pas',

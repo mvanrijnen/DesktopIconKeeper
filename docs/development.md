@@ -59,7 +59,7 @@ tools\make-release.ps1              # Release build + zip, setup.exe, msi and ve
 tools\make-release.ps1 -Publish     # the same, then a GitHub release v<version> with the files
 ```
 
-`version.json` is the file the update check downloads first (`IconKeeper.Core.UpdateCheck`); every
+`version.json` is the file the update check downloads first (`mvr.Win.UpdateCheck`); every
 release must have it, otherwise the app falls back to the GitHub API and the check is not counted.
 Its download count is the number of update checks. `.github/workflows/stats.yml` writes the counters of
 `version.json`, the zip, the setup.exe and the msi once a day to `downloads.csv` on the orphan branch
@@ -101,7 +101,6 @@ and `src\ui` (`IconKeeper.UI.*`).
 | `IconKeeper.Core.DesktopShell` | shell/desktop access: read and place icons, folder flags |
 | `IconKeeper.Core.DisplayConfig` | configuration key and description; matching and converting shifted displays |
 | `IconKeeper.Core.Engine` | detection engine (state machine) |
-| `IconKeeper.Core.UpdateCheck` | update check against the GitHub releases (WinHTTP, `delayed` imports) |
 | `IconKeeper.Data.Layouts` | `layouts.json` |
 | `IconKeeper.Data.Settings` | `settings.json` |
 | `IconKeeper.UI.SettingsForm` | settings window |
@@ -112,10 +111,14 @@ From mvrCommon (`3thParty\mvrCommon\docs\units.md`):
 | Unit | Role |
 |---|---|
 | `mvr.Core.Lang` | UI language: `_()`, the embedded English catalogues |
+| `mvr.Core.CallbackGuard` | lets a background thread deliver its result only while the tray form lives |
 | `mvr.Core.Files` | data folder (`TAppPaths`) and atomic writes (`TAtomicFile`) |
 | `mvr.Core.Log` | text log with rotation (1 MB, one backup) |
+| `mvr.Core.UpdateCheck`, `mvr.Win.UpdateCheck`, `mvr.Win.Http` | update check against the GitHub releases (WinHTTP, `delayed` imports) |
+| `mvr.Core.Version` | version of the exe, version compare |
 | `mvr.UI.Theme` | light/dark theme (VCL styles) |
 | `mvr.Win.Autostart` | start with Windows: `HKCU\...\CurrentVersion\Run`, value `DesktopIconKeeper` |
+| `mvr.Win.Shell` | opens the release page (https only) and the log |
 
 Explorer calls are cross-process COM in an STA: messages are pumped during such a call. The engine
 therefore guards against re-entry (`FIsBusy`) and defers display changes (`FIsChangePending`). Keep

@@ -3,7 +3,7 @@
 #   DesktopIconKeeper-<versie>-setup.exe            Inno Setup (installer\DesktopIconKeeper.iss): alleen ik of alle gebruikers
 #   DesktopIconKeeper-<versie>-win64.msi            WiX 5 (installer\DesktopIconKeeper.wxs): per machine, ook voor Intune/GPO
 #   version.json                                    klein bestand dat de versiecontrole van de app eerst downloadt
-#                                                   (IconKeeper.Core.UpdateCheck); GitHub telt de downloads ervan,
+#                                                   (mvr.Win.UpdateCheck); GitHub telt de downloads ervan,
 #                                                   dus dat is het aantal versiecontroles. Niet in SHA256SUMS.txt.
 # De versie (yyyy.mm.dd.xxx) komt uit de versie-info van de exe; elke build hoogt xxx op (tools\NextVersion.ps1).
 # Benodigd: Inno Setup 6 (winget install JRSoftware.InnoSetup) en WiX 5 (dotnet tool install --global wix --version 5.0.2,
