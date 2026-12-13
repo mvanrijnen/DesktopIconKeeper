@@ -28,13 +28,14 @@ The manifest (PerMonitorV2 DPI, common controls v6, `asInvoker`) and the version
 
 ## Language
 
-The source texts are Dutch `resourcestring`s; every use goes through `_()` (`IconKeeper.Core.Lang`, taken
-over from RDCManagerX), e.g. `Format(_(rsText), [...])`. English comes from `lang\en.po` (gettext:
-Dutch msgid, English msgstr), embedded as `RCDATA LANG_EN`. After adding or changing a resourcestring:
+The source texts are Dutch `resourcestring`s; every use goes through `_()` (`mvr.Core.Lang` from mvrCommon),
+e.g. `Format(_(rsText), [...])`. English comes from `lang\en.po` (gettext: Dutch msgid, English msgstr),
+embedded as `RCDATA LANG_EN`; the texts of the mvrCommon units come from `3thParty\mvrCommon\lang\en.po`,
+embedded as `RCDATA MVR_LANG_EN`. After adding or changing a resourcestring:
 
 ```cmd
-python tools\i18n.py update     :: adds new texts to lang\en.po, drops texts that are gone
-python tools\i18n.py check      :: fails when a text has no English translation
+python 3thParty\mvrCommon\tools\i18n.py update     :: adds new texts to lang\en.po, drops texts that are gone
+python 3thParty\mvrCommon\tools\i18n.py check      :: fails when a text has no English translation
 ```
 
 ## Theme
@@ -101,7 +102,6 @@ and `src\ui` (`IconKeeper.UI.*`).
 | `IconKeeper.Core.DesktopShell` | shell/desktop access: read and place icons, folder flags |
 | `IconKeeper.Core.DisplayConfig` | configuration key and description; matching and converting shifted displays |
 | `IconKeeper.Core.Engine` | detection engine (state machine) |
-| `IconKeeper.Core.Lang` | UI language: `_()`, the embedded English catalogue |
 | `IconKeeper.Core.Log` | text log with rotation |
 | `IconKeeper.Core.UpdateCheck` | update check against the GitHub releases (WinHTTP, `delayed` imports) |
 | `IconKeeper.Data.Files` | data folder and atomic writes |
@@ -110,6 +110,12 @@ and `src\ui` (`IconKeeper.UI.*`).
 | `IconKeeper.UI.SettingsForm` | settings window |
 | `IconKeeper.UI.Theme` | light/dark theme (VCL styles) |
 | `IconKeeper.UI.TrayForm` | hidden main form: tray icon, menu, system messages |
+
+From mvrCommon (`3thParty\mvrCommon\docs\units.md`):
+
+| Unit | Role |
+|---|---|
+| `mvr.Core.Lang` | UI language: `_()`, the embedded English catalogues |
 
 Explorer calls are cross-process COM in an STA: messages are pumped during such a call. The engine
 therefore guards against re-entry (`FIsBusy`) and defers display changes (`FIsChangePending`). Keep

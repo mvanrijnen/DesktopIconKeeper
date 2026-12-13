@@ -53,7 +53,7 @@ uses
   System.SysUtils,
   System.UITypes,
   Vcl.Dialogs,
-  IconKeeper.Core.Lang,
+  mvr.Core.Lang,
   IconKeeper.UI.Theme;
 
 const

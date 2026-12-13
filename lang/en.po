@@ -1,5 +1,5 @@
 # English UI texts for DesktopIconKeeper. The msgid is the Dutch source text.
-# Maintained with tools/i18n.py (update/check); embedded via DesktopIconKeeper.Version.rc.
+# Maintained with mvrCommon tools/i18n.py (update/check); embedded as RCDATA LANG_EN.
 msgid ""
 msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"

@@ -68,7 +68,7 @@ type
     property MaxRestoreAttempts: Integer read FMaxRestoreAttempts write FMaxRestoreAttempts;
     /// <summary>Marge in pixels waarbinnen een verschoven scherm als dezelfde opstelling geldt (0 = alleen exact).</summary>
     property ShiftMarginPx: Integer read FShiftMarginPx write FShiftMarginPx;
-    /// <summary>Taal van de UI: 'system', 'nl' of 'en' (IconKeeper.Core.Lang).</summary>
+    /// <summary>Taal van de UI: 'system', 'nl' of 'en' (mvr.Core.Lang).</summary>
     property Language: string read FLanguage write FLanguage;
     /// <summary>Thema: 'system', 'light' of 'dark' (IconKeeper.UI.Theme).</summary>
     property Theme: string read FTheme write FTheme;
@@ -89,7 +89,7 @@ type
 implementation
 
 uses
-  IconKeeper.Core.Lang,
+  mvr.Core.Lang,
   System.JSON,
   System.Math,
   IconKeeper.Data.Files;

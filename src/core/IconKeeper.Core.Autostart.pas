@@ -17,7 +17,7 @@ type
 implementation
 
 uses
-  IconKeeper.Core.Lang,
+  mvr.Core.Lang,
   Winapi.Windows,
   System.SysUtils,
   System.Win.Registry;

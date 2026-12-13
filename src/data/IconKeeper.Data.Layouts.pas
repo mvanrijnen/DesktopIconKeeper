@@ -65,7 +65,7 @@ type
 implementation
 
 uses
-  IconKeeper.Core.Lang,
+  mvr.Core.Lang,
   System.DateUtils,
   System.Generics.Defaults,
   System.JSON,

@@ -10,9 +10,10 @@
 
 #include "DesktopIconKeeper.VersionInfo.rc"
 
-// Engelse UI-catalogus (gettext .po, Nederlandse msgid -> Engelse msgstr), gelezen door IconKeeper.Core.Lang.
-// Bijhouden met tools\i18n.py.
+// Engelse UI-catalogi (gettext .po, Nederlandse msgid -> Engelse msgstr), gelezen door mvr.Core.Lang:
+// LANG_EN die van dit project, MVR_LANG_EN die van mvrCommon. Bijhouden met 3thParty\mvrCommon\tools\i18n.py.
 LANG_EN RCDATA "lang\\en.po"
+MVR_LANG_EN RCDATA "3thParty\\mvrCommon\\lang\\en.po"
 
 // VCL-stijlen voor het thema (IconKeeper.UI.Theme); Vcl.Styles laadt elke VCLSTYLE-resource.
 WINDOWS11MODERNLIGHT VCLSTYLE "styles\\Windows11ModernLight.vsf"

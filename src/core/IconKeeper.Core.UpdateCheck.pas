@@ -57,7 +57,7 @@ uses
   Winapi.Windows,
   System.JSON,
   System.SysUtils,
-  IconKeeper.Core.Lang;
+  mvr.Core.Lang;
 
 {$WARN SYMBOL_PLATFORM OFF}
 

@@ -152,7 +152,7 @@ type
 implementation
 
 uses
-  IconKeeper.Core.Lang,
+  mvr.Core.Lang,
   Winapi.Windows,
   System.Generics.Collections,
   System.Generics.Defaults,

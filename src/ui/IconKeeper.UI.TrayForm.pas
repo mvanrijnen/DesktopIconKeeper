@@ -104,7 +104,7 @@ type
 implementation
 
 uses
-  IconKeeper.Core.Lang,
+  mvr.Core.Lang,
   Winapi.ShellAPI,
   Winapi.WTSApi32,
   System.DateUtils,

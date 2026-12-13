@@ -61,7 +61,7 @@ type
 implementation
 
 uses
-  IconKeeper.Core.Lang,
+  mvr.Core.Lang,
   Winapi.ActiveX,
   Winapi.ShLwApi,
   System.Generics.Collections,

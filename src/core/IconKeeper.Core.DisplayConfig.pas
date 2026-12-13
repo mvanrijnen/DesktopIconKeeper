@@ -65,7 +65,7 @@ uses
   System.RegularExpressions,
   System.SysUtils,
   System.Types,
-  IconKeeper.Core.Lang;
+  mvr.Core.Lang;
 
 const
   cDefaultDpi = 96;
