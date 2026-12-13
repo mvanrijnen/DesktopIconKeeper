@@ -14,8 +14,8 @@ uses
   Vcl.ExtCtrls,
   Vcl.Forms,
   Vcl.Menus,
+  mvr.Core.Log,
   IconKeeper.Core.Engine,
-  IconKeeper.Core.Log,
   IconKeeper.Core.UpdateCheck,
   IconKeeper.Data.Layouts,
   IconKeeper.Data.Settings;
@@ -104,10 +104,10 @@ type
 implementation
 
 uses
-  mvr.Core.Lang,
   Winapi.ShellAPI,
   Winapi.WTSApi32,
   System.DateUtils,
+  mvr.Core.Lang,
   IconKeeper.Core.Autostart,
   IconKeeper.Core.DisplayConfig,
   IconKeeper.Data.Files,

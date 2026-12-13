@@ -35,9 +35,9 @@ uses
   System.Classes,
   System.SysUtils,
   Vcl.ExtCtrls,
+  mvr.Core.Log,
   IconKeeper.Core.DesktopShell,
   IconKeeper.Core.DisplayConfig,
-  IconKeeper.Core.Log,
   IconKeeper.Data.Layouts,
   IconKeeper.Data.Settings;
 
@@ -152,11 +152,11 @@ type
 implementation
 
 uses
-  mvr.Core.Lang,
   Winapi.Windows,
   System.Generics.Collections,
   System.Generics.Defaults,
-  System.Types;
+  System.Types,
+  mvr.Core.Lang;
 
 const
   cFastTickMs = 250;

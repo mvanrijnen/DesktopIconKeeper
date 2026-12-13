@@ -89,9 +89,9 @@ type
 implementation
 
 uses
-  mvr.Core.Lang,
   System.JSON,
   System.Math,
+  mvr.Core.Lang,
   IconKeeper.Data.Files;
 
 const

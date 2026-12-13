@@ -61,13 +61,13 @@ type
 implementation
 
 uses
-  mvr.Core.Lang,
   Winapi.ActiveX,
   Winapi.ShLwApi,
   System.Generics.Collections,
   System.Generics.Defaults,
   System.Types,
-  System.Win.ComObj;
+  System.Win.ComObj,
+  mvr.Core.Lang;
 
 const
   CLSID_ShellWindows: TGUID = '{9BA05972-F6A8-11CF-A442-00A0C90A8F39}';

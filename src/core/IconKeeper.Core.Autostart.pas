@@ -17,10 +17,10 @@ type
 implementation
 
 uses
-  mvr.Core.Lang,
   Winapi.Windows,
   System.SysUtils,
-  System.Win.Registry;
+  System.Win.Registry,
+  mvr.Core.Lang;
 
 const
   scRunKey = 'Software\Microsoft\Windows\CurrentVersion\Run';
