@@ -68,8 +68,8 @@ uses
   System.DateUtils,
   System.Generics.Defaults,
   System.JSON,
-  mvr.Core.Lang,
-  IconKeeper.Data.Files;
+  mvr.Core.Files,
+  mvr.Core.Lang;
 
 const
   cFileVersion = 1;
@@ -181,11 +181,13 @@ var
   lSnapshot: TLayoutSnapshot;
 begin
   FLayouts.Clear;
+  // Een save die tussen schrijven en hernoemen werd onderbroken: neem het .tmp-bestand over.
+  TAtomicFile.RecoverInterruptedSave(FFileName);
   if not FileExists(FFileName) then
     exit;
   lValue := nil;
   try
-    lValue := TJSONObject.ParseJSONValue(TAppFiles.ReadText(FFileName));
+    lValue := TJSONObject.ParseJSONValue(TAtomicFile.ReadText(FFileName));
     if not (lValue is TJSONObject) then
       raise ELayoutStore.CreateFmt(_(rsInvalidLayouts), [FFileName]);
     if TJSONObject(lValue).TryGetValue<TJSONObject>(scJsonLayouts, lLayouts) then
@@ -220,7 +222,7 @@ begin
     begin
       lLayouts.AddPair(lSnapshot.Key, BuildSnapshotJson(lSnapshot));
     end;
-    TAppFiles.WriteTextAtomic(FFileName, lRoot.Format(cJsonIndent));
+    TAtomicFile.WriteText(FFileName, lRoot.Format(cJsonIndent));
   finally
     FreeAndNil(lRoot);
   end;

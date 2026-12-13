@@ -107,10 +107,11 @@ uses
   Winapi.ShellAPI,
   Winapi.WTSApi32,
   System.DateUtils,
+  System.IOUtils,
+  mvr.Core.Files,
   mvr.Core.Lang,
   IconKeeper.Core.Autostart,
   IconKeeper.Core.DisplayConfig,
-  IconKeeper.Data.Files,
   IconKeeper.UI.SettingsForm,
   IconKeeper.UI.Theme;
 
@@ -130,6 +131,8 @@ const
   scLayoutsFile = 'layouts.json';
   scSettingsFile = 'settings.json';
   scLogFile = 'DesktopIconKeeper.log';
+  // Map onder %APPDATA% met de bestanden hierboven.
+  scDataFolderName = 'DesktopIconKeeper';
   scOpenVerb = 'open';
   scTimeFormat = 'dd-mm-yyyy hh:nn';
   scMenuLayoutFormat = '%s   (%s)';
@@ -239,10 +242,16 @@ begin
   inherited Destroy;
 end;
 
+{ Volledig pad van een bestand in %APPDATA%\DesktopIconKeeper (de map wordt aangemaakt). }
+function GetDataFile(const AFileName: string): string;
+begin
+  Result := TPath.Combine(TAppPaths.RoamingDataDir(scDataFolderName), AFileName);
+end;
+
 procedure TTrayForm.InitializeStorage;
 begin
-  FLog := TLogger.Create(TAppFiles.GetDataFile(scLogFile));
-  FSettings := TAppSettings.Create(TAppFiles.GetDataFile(scSettingsFile));
+  FLog := TLogger.Create(GetDataFile(scLogFile));
+  FSettings := TAppSettings.Create(GetDataFile(scSettingsFile));
   try
     FSettings.Load;
   except
@@ -252,7 +261,7 @@ begin
     end;
   end;
   FLog.Enabled := FSettings.LoggingEnabled;
-  FStore := TLayoutStore.Create(TAppFiles.GetDataFile(scLayoutsFile));
+  FStore := TLayoutStore.Create(GetDataFile(scLayoutsFile));
   try
     FStore.Load;
   except

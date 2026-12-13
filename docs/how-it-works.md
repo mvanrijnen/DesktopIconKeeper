@@ -60,7 +60,9 @@ Everything is stored per user in `%APPDATA%\DesktopIconKeeper\`, also for the po
 | `DesktopIconKeeper.log` | text log; renamed to `DesktopIconKeeper.1.log` at ~1 MB |
 
 The JSON files are written atomically: first a `.tmp` file, then `MoveFileEx` with
-`MOVEFILE_REPLACE_EXISTING`. Times in `layouts.json` are UTC.
+`MOVEFILE_REPLACE_EXISTING`. When a save was interrupted between the two steps (only the `.tmp` is left),
+the next start takes the `.tmp` over; when both exist the `.tmp` is an unfinished write and is deleted.
+Times in `layouts.json` are UTC.
 
 Installing, updating and uninstalling always leave this folder alone. To remove everything, delete it
 yourself.

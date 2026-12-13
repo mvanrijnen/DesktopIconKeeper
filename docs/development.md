@@ -103,7 +103,6 @@ and `src\ui` (`IconKeeper.UI.*`).
 | `IconKeeper.Core.DisplayConfig` | configuration key and description; matching and converting shifted displays |
 | `IconKeeper.Core.Engine` | detection engine (state machine) |
 | `IconKeeper.Core.UpdateCheck` | update check against the GitHub releases (WinHTTP, `delayed` imports) |
-| `IconKeeper.Data.Files` | data folder and atomic writes |
 | `IconKeeper.Data.Layouts` | `layouts.json` |
 | `IconKeeper.Data.Settings` | `settings.json` |
 | `IconKeeper.UI.SettingsForm` | settings window |
@@ -115,6 +114,7 @@ From mvrCommon (`3thParty\mvrCommon\docs\units.md`):
 | Unit | Role |
 |---|---|
 | `mvr.Core.Lang` | UI language: `_()`, the embedded English catalogues |
+| `mvr.Core.Files` | data folder (`TAppPaths`) and atomic writes (`TAtomicFile`) |
 | `mvr.Core.Log` | text log with rotation (1 MB, one backup) |
 
 Explorer calls are cross-process COM in an STA: messages are pumped during such a call. The engine

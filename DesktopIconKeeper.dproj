@@ -76,7 +76,6 @@
         <DCCReference Include="src\core\IconKeeper.Core.DisplayConfig.pas"/>
         <DCCReference Include="src\core\IconKeeper.Core.Engine.pas"/>
         <DCCReference Include="src\core\IconKeeper.Core.UpdateCheck.pas"/>
-        <DCCReference Include="src\data\IconKeeper.Data.Files.pas"/>
         <DCCReference Include="src\data\IconKeeper.Data.Layouts.pas"/>
         <DCCReference Include="src\data\IconKeeper.Data.Settings.pas"/>
         <DCCReference Include="src\ui\IconKeeper.UI.SettingsForm.pas"/>
