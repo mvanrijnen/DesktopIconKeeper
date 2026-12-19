@@ -26,6 +26,27 @@ used, with the positions converted per display: an icon moves along with its own
 save the layout is stored under the new key and the old one is removed, so there is one layout per
 configuration. With margin 0 only an exact match counts.
 
+## New configurations
+
+If there is no layout for the configuration, also not within the margin (a resolution you have not
+used before, such as a new Remote Desktop window size), the tool converts the layout of the **most
+similar** saved configuration (setting **New configuration: convert a similar layout**, on by default):
+
+- It must have the same number of displays. The main display pairs with the main display, the others
+  in screen order (left to right). Most similar = the smallest relative difference in width, height and
+  DPI; on a tie the newest layout wins.
+- Per icon and per direction, within its own display: an icon in the left or top third keeps its
+  distance to the left or top edge, one in the right or bottom third its distance to that edge, and one
+  in the middle moves proportionally. Distances grow or shrink with the DPI. A column of icons along an
+  edge stays a column along that edge.
+- If two icons land in the same grid cell (the desktop's icon spacing), the second one moves to the
+  nearest free cell on its display.
+
+The source layout is kept. The result is saved under the new configuration as soon as it is in place,
+so from then on that configuration has its own layout. Explorer may still snap converted icons to its
+grid; that counts as done, not as a failed restore. Configurations with a different number of displays
+are not converted.
+
 The icons are read and placed through the shell API (`IShellWindows.FindWindowSW` → `IShellBrowser` →
 `IFolderView2`: `Items`/`GetItemPosition`/`SelectAndPositionItems`), not through the `SysListView32`.
 An icon's identity is its parsing name: the full path or the CLSID string.
@@ -56,7 +77,7 @@ Everything is stored per user in `%APPDATA%\DesktopIconKeeper\`, also for the po
 | File | Contents |
 |---|---|
 | `layouts.json` | per configuration key: `savedUtc`, `description`, `items` (`parsingName`, `displayName`, `x`, `y`) |
-| `settings.json` | interval, settle delay, verify delay, max. attempts, shifted display margin, language, theme, balloons, logging, paused, update check (`checkForUpdates`, `lastUpdateCheck`, `announcedVersion`) |
+| `settings.json` | interval, settle delay, verify delay, max. attempts, shifted display margin, converting a similar layout (`scaledRestore`), language, theme, balloons, logging, paused, update check (`checkForUpdates`, `lastUpdateCheck`, `announcedVersion`) |
 | `DesktopIconKeeper.log` | text log; renamed to `DesktopIconKeeper.1.log` at ~1 MB |
 
 The JSON files are written atomically: first a `.tmp` file, then `MoveFileEx` with

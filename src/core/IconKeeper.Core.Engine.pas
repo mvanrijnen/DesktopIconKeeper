@@ -27,13 +27,21 @@
   verschoven is als die van deze opstelling; de posities worden dan per scherm
   omgerekend (TDisplayConfiguration.TranslatePoint). De eerstvolgende save legt
   hem onder de nieuwe sleutel vast en verwijdert de oude, zodat er per
-  opstelling één indeling blijft. }
+  opstelling één indeling blijft.
+
+  Omgerekende indeling (ScaledRestore, TLayoutScaler): is er ook binnen de marge
+  niets, dan wordt de indeling van de meest vergelijkbare opstelling met hetzelfde
+  aantal schermen omgerekend naar de schermmaten van nu. Die bron blijft bewaard;
+  de eerstvolgende save legt het resultaat vast onder de nieuwe sleutel. Schuift
+  Explorer de omgerekende iconen nog wat op het raster, dan is dat geen mislukt
+  herstel: er volgt geen nieuwe poging en geen waarschuwing. }
 
 interface
 
 uses
   System.Classes,
   System.SysUtils,
+  System.Types,
   Vcl.ExtCtrls,
   mvr.Core.Log,
   IconKeeper.Core.DesktopShell,
@@ -47,7 +55,16 @@ type
   TEngineState = (Monitoring, Settling, Verifying, Cooldown);
   /// <summary>Soort melding voor de gebruiker.</summary>
   TNotifyKind = (Info, Warning);
+  /// <summary>Hoe een opgeslagen indeling bij de huidige opstelling hoort.</summary>
+  TLayoutMatchKind = (Exact, Shifted, Scaled);
   {$SCOPEDENUMS OFF}
+
+  /// <summary>Uitkomst van het zoeken naar de indeling voor de huidige opstelling.</summary>
+  TLayoutMatch = record
+    Kind: TLayoutMatchKind;
+    /// <summary>Bij Shifted: de grootste verschuiving van een scherm in pixels.</summary>
+    Shift: Integer;
+  end;
 
   /// <summary>Melding voor de gebruiker (de tray toont hem als balloon).</summary>
   TEngineNotifyEvent = procedure(Sender: TObject; const AKind: TNotifyKind; const ATitle, AText: string) of object;
@@ -63,6 +80,7 @@ type
     FState: TEngineState;
     FCurrentKey: string;
     FCurrentConfiguration: TDisplayConfiguration;
+    FCellSize: TSize;
     FDeadline: UInt64;
     FRestoreAttempts: Integer;
     FMovedInCycle: Integer;
@@ -79,8 +97,11 @@ type
     function GetCurrentSavedUtc: TDateTime;
     function GetCurrentDescription: string;
     function GetCurrentLayoutKey: string;
-    function FindCurrentLayout(out ALayout: TLayoutSnapshot; out AShift: Integer): Boolean;
-    procedure LogShiftedLayout(const ALayout: TLayoutSnapshot; const AShift: Integer);
+    function FindCurrentLayout(out ALayout: TLayoutSnapshot; out AMatch: TLayoutMatch): Boolean;
+    function FindScaledLayout(out ALayout: TLayoutSnapshot): Boolean;
+    function FindStoredLayout(out ALayout: TLayoutSnapshot): Boolean;
+    procedure RefreshCellSize;
+    procedure LogMatch(const ALayout: TLayoutSnapshot; const AMatch: TLayoutMatch);
     procedure HandleTimer(Sender: TObject);
     procedure RunGuarded(const AContext: string; const AAction: TProc);
     procedure ProcessTick;
@@ -126,7 +147,7 @@ type
     procedure RestoreNow;
     /// <summary>Verwijdert de indeling voor AKey en schrijft het bestand weg.</summary>
     procedure DeleteLayout(const AKey: string);
-    /// <summary>True als er een snapshot voor de huidige configuratie is.</summary>
+    /// <summary>True als er een indeling voor de huidige configuratie is: opgeslagen, verschoven of omgerekend.</summary>
     function IsRestoreAvailable: Boolean;
     /// <summary>Huidige toestand.</summary>
     property State: TEngineState read FState;
@@ -155,8 +176,9 @@ uses
   Winapi.Windows,
   System.Generics.Collections,
   System.Generics.Defaults,
-  System.Types,
-  mvr.Core.Lang;
+  System.Math,
+  mvr.Core.Lang,
+  IconKeeper.Core.LayoutScaling;
 
 const
   cFastTickMs = 250;
@@ -187,6 +209,11 @@ resourcestring
   rsLogShifted = 'Geen indeling voor de exacte opstelling; die van een opstelling met schermen tot %d px verschoven gebruikt (%s), posities per scherm omgerekend.';
   rsLogReplaced = 'Indeling van de verschoven opstelling vervangen: %s';
   rsShiftedSummary = 'schermen verschoven';
+  rsLogScaled = 'Geen indeling voor deze opstelling; die van de meest vergelijkbare opstelling omgerekend: %s  [%s]';
+  rsLogScaledSnapped = 'Explorer heeft %d omgerekend(e) icoon/iconen op het raster gelegd; zo gelaten.';
+  rsScaledSummary = 'omgerekend van een vergelijkbare opstelling';
+  rsNotifyScaledTitle = 'Bureaublad aangepast';
+  rsNotifyScaledText = 'Nog geen indeling voor %s: die van %s omgerekend (%d icoon/iconen).';
   rsLogItemMoved = '  verplaatst: %s (%d,%d) -> (%d,%d)';
   rsLogItemAdded = '  nieuw: %s (%d,%d)';
   rsLogItemRemoved = '  weg: %s';
@@ -357,10 +384,9 @@ end;
 function TDetectionEngine.GetCurrentSavedUtc: TDateTime;
 var
   lLayout: TLayoutSnapshot;
-  lShift: Integer;
 begin
   Result := 0;
-  if FindCurrentLayout(lLayout, lShift) then
+  if FindStoredLayout(lLayout) then
   begin
     Result := lLayout.SavedUtc;
   end;
@@ -375,16 +401,23 @@ end;
 function TDetectionEngine.GetCurrentLayoutKey: string;
 var
   lLayout: TLayoutSnapshot;
-  lShift: Integer;
 begin
   Result := '';
-  if FindCurrentLayout(lLayout, lShift) then
+  if FindStoredLayout(lLayout) then
   begin
     Result := lLayout.Key;
   end;
 end;
 
-function TDetectionEngine.FindCurrentLayout(out ALayout: TLayoutSnapshot; out AShift: Integer): Boolean;
+function TDetectionEngine.FindStoredLayout(out ALayout: TLayoutSnapshot): Boolean;
+var
+  lMatch: TLayoutMatch;
+begin
+  // Alleen een opgeslagen indeling van deze opstelling (exact of verschoven), geen omgerekende.
+  Result := FindCurrentLayout(ALayout, lMatch) and (lMatch.Kind <> TLayoutMatchKind.Scaled);
+end;
+
+function TDetectionEngine.FindCurrentLayout(out ALayout: TLayoutSnapshot; out AMatch: TLayoutMatch): Boolean;
 var
   lCandidate: TLayoutSnapshot;
   lStored: TDisplayConfiguration;
@@ -394,29 +427,40 @@ var
   lShift: Integer;
   i: Integer;
 begin
-  AShift := 0;
-  Result := (FCurrentKey <> '') and FStore.TryGetLayout(FCurrentKey, ALayout);
-  if Result or (FCurrentKey = '') or (FSettings.ShiftMarginPx <= 0) then
+  AMatch := Default(TLayoutMatch);
+  if FCurrentKey = '' then
+    exit(False);
+  Result := FStore.TryGetLayout(FCurrentKey, ALayout);
+  if Result then
     exit;
-  // Nieuwste eerst: bij een gelijke verschuiving wint de recentste indeling.
-  AShift := MaxInt;
-  for lCandidate in FStore.GetLayouts do
+  if FSettings.ShiftMarginPx > 0 then
   begin
-    if TDisplayConfiguration.TryParseKey(lCandidate.Key, lStored)
-      and FCurrentConfiguration.TryMatch(lStored, FSettings.ShiftMarginPx, lMap, lShift) and (lShift < AShift) then
+    // Nieuwste eerst: bij een gelijke verschuiving wint de recentste indeling.
+    AMatch.Shift := MaxInt;
+    for lCandidate in FStore.GetLayouts do
     begin
-      ALayout := lCandidate;
-      AShift := lShift;
-      lBestMap := lMap;
-      lBestStored := lStored;
-      Result := True;
+      if TDisplayConfiguration.TryParseKey(lCandidate.Key, lStored)
+        and FCurrentConfiguration.TryMatch(lStored, FSettings.ShiftMarginPx, lMap, lShift) and (lShift < AMatch.Shift) then
+      begin
+        ALayout := lCandidate;
+        AMatch.Shift := lShift;
+        lBestMap := lMap;
+        lBestStored := lStored;
+        Result := True;
+      end;
     end;
   end;
   if not Result then
   begin
-    AShift := 0;
+    AMatch.Shift := 0;
+    if FSettings.ScaledRestore and FindScaledLayout(ALayout) then
+    begin
+      AMatch.Kind := TLayoutMatchKind.Scaled;
+      Result := True;
+    end;
     exit;
   end;
+  AMatch.Kind := TLayoutMatchKind.Shifted;
   ALayout.Icons := Copy(ALayout.Icons);
   for i := 0 to High(ALayout.Icons) do
   begin
@@ -424,11 +468,57 @@ begin
   end;
 end;
 
-procedure TDetectionEngine.LogShiftedLayout(const ALayout: TLayoutSnapshot; const AShift: Integer);
+function TDetectionEngine.FindScaledLayout(out ALayout: TLayoutSnapshot): Boolean;
+var
+  lCandidate: TLayoutSnapshot;
+  lStored: TDisplayConfiguration;
+  lMap: TArray<Integer>;
+  lBestMap: TArray<Integer>;
+  lBestStored: TDisplayConfiguration;
+  lScore: Double;
+  lBestScore: Double;
 begin
-  if not SameStr(ALayout.Key, FCurrentKey) then
+  Result := False;
+  lBestScore := MaxDouble;
+  // Nieuwste eerst: bij een gelijk verschil wint de recentste indeling.
+  for lCandidate in FStore.GetLayouts do
   begin
-    FLog.Info(_(rsLogShifted), [AShift, ALayout.Key]);
+    if TDisplayConfiguration.TryParseKey(lCandidate.Key, lStored)
+      and TLayoutScaler.TryMatch(FCurrentConfiguration, lStored, lMap, lScore) and (lScore < lBestScore) then
+    begin
+      ALayout := lCandidate;
+      lBestScore := lScore;
+      lBestMap := lMap;
+      lBestStored := lStored;
+      Result := True;
+    end;
+  end;
+  if Result then
+  begin
+    ALayout.Icons := TLayoutScaler.ScaleIcons(FCurrentConfiguration, lBestStored, lBestMap, ALayout.Icons, FCellSize);
+  end;
+end;
+
+procedure TDetectionEngine.RefreshCellSize;
+begin
+  // Alleen nodig om om te rekenen: bij een opgeslagen indeling voor deze sleutel geen extra Explorer-aanroep.
+  if FSettings.ScaledRestore and not FStore.IsLayoutStored(FCurrentKey) then
+  begin
+    FCellSize := FShell.ReadSpacing;
+  end;
+end;
+
+procedure TDetectionEngine.LogMatch(const ALayout: TLayoutSnapshot; const AMatch: TLayoutMatch);
+begin
+  case AMatch.Kind of
+    TLayoutMatchKind.Shifted:
+      begin
+        FLog.Info(_(rsLogShifted), [AMatch.Shift, ALayout.Key]);
+      end;
+    TLayoutMatchKind.Scaled:
+      begin
+        FLog.Info(_(rsLogScaled), [ALayout.Description, ALayout.Key]);
+      end;
   end;
 end;
 
@@ -598,15 +688,16 @@ end;
 procedure TDetectionEngine.FinishSettle;
 var
   lLayout: TLayoutSnapshot;
-  lShift: Integer;
+  lMatch: TLayoutMatch;
 begin
-  if not FindCurrentLayout(lLayout, lShift) then
+  RefreshCellSize;
+  if not FindCurrentLayout(lLayout, lMatch) then
   begin
     FLog.Info(_(rsLogNoSnapshot));
     EnterMonitoring;
     exit;
   end;
-  LogShiftedLayout(lLayout, lShift);
+  LogMatch(lLayout, lMatch);
   PerformRestore(lLayout);
 end;
 
@@ -645,14 +736,29 @@ procedure TDetectionEngine.VerifyRestore;
 var
   lLayout: TLayoutSnapshot;
   lDrift: Integer;
-  lShift: Integer;
+  lMatch: TLayoutMatch;
 begin
-  if not FindCurrentLayout(lLayout, lShift) then
+  if not FindCurrentLayout(lLayout, lMatch) then
   begin
     EnterCooldown;
     exit;
   end;
   lDrift := CountDrift(lLayout.Icons, FShell.ReadIcons);
+  if lMatch.Kind = TLayoutMatchKind.Scaled then
+  begin
+    // Omgerekende posities liggen niet op het raster; wat Explorer daar nog bijschuift is geen fout.
+    if lDrift > 0 then
+    begin
+      FLog.Info(_(rsLogScaledSnapped), [lDrift]);
+    end;
+    FLog.Info(_(rsLogVerified), [FRestoreAttempts, FMovedInCycle]);
+    if FMovedInCycle > 0 then
+    begin
+      DoNotify(TNotifyKind.Info, _(rsNotifyScaledTitle), Format(_(rsNotifyScaledText), [CurrentDescription, lLayout.Description, FMovedInCycle]));
+    end;
+    EnterCooldown;
+    exit;
+  end;
   if lDrift = 0 then
   begin
     FLog.Info(_(rsLogVerified), [FRestoreAttempts, FMovedInCycle]);
@@ -693,7 +799,7 @@ var
   lIcons: TArray<TDesktopIcon>;
   lLayout: TLayoutSnapshot;
   lSummary: string;
-  lShift: Integer;
+  lMatch: TLayoutMatch;
 begin
   lKey := FCurrentKey;
   lIcons := FShell.ReadIcons;
@@ -704,20 +810,30 @@ begin
   // Een lege view betekent dat Explorer (nog) niet klaar is: nooit een lege indeling vastleggen.
   if Length(lIcons) = 0 then
     exit;
-  if FindCurrentLayout(lLayout, lShift) then
-  begin
-    // Bij geen enkel verschil logt DescribeChanges ook niets. Een indeling van een verschoven
-    // opstelling wordt wel opnieuw vastgelegd, onder de sleutel van deze opstelling.
-    if not DescribeChanges(lLayout.Icons, lIcons, FLog, lSummary) then
-    begin
-      if SameStr(lLayout.Key, lKey) then
-        exit;
-      lSummary := _(rsShiftedSummary);
-    end;
-  end
-  else
+  RefreshCellSize;
+  if not FindCurrentLayout(lLayout, lMatch) then
   begin
     lSummary := _(rsFirstSnapshot);
+  end
+  else if lMatch.Kind = TLayoutMatchKind.Scaled then
+  begin
+    // Omgerekend van een andere opstelling: de verschillen daarmee zijn niet interessant.
+    if CountDrift(lLayout.Icons, lIcons) = 0 then
+    begin
+      lSummary := _(rsScaledSummary);
+    end
+    else
+    begin
+      lSummary := _(rsFirstSnapshot);
+    end;
+  end
+  // Bij geen enkel verschil logt DescribeChanges ook niets. Een indeling van een verschoven
+  // opstelling wordt wel opnieuw vastgelegd, onder de sleutel van deze opstelling.
+  else if not DescribeChanges(lLayout.Icons, lIcons, FLog, lSummary) then
+  begin
+    if lMatch.Kind = TLayoutMatchKind.Exact then
+      exit;
+    lSummary := _(rsShiftedSummary);
   end;
   StoreIcons(lIcons, Format(_(rsReasonAutomatic), [lSummary]));
 end;
@@ -725,10 +841,11 @@ end;
 procedure TDetectionEngine.StoreIcons(const AIcons: TArray<TDesktopIcon>; const AReason: string);
 var
   lLayout: TLayoutSnapshot;
-  lShift: Integer;
+  lMatch: TLayoutMatch;
 begin
   // Een indeling van een verschoven opstelling gaat op in die van deze opstelling: één per opstelling.
-  if FindCurrentLayout(lLayout, lShift) and not SameStr(lLayout.Key, FCurrentKey) then
+  // De bron van een omgerekende indeling blijft: die hoort bij een andere opstelling.
+  if FindCurrentLayout(lLayout, lMatch) and (lMatch.Kind = TLayoutMatchKind.Shifted) then
   begin
     FStore.DeleteLayout(lLayout.Key);
     FLog.Info(_(rsLogReplaced), [lLayout.Key]);
@@ -768,15 +885,16 @@ end;
 procedure TDetectionEngine.ExecuteRestoreNow;
 var
   lLayout: TLayoutSnapshot;
-  lShift: Integer;
+  lMatch: TLayoutMatch;
 begin
   UpdateConfiguration;
-  if not FindCurrentLayout(lLayout, lShift) then
+  RefreshCellSize;
+  if not FindCurrentLayout(lLayout, lMatch) then
   begin
     DoNotify(TNotifyKind.Warning, _(rsNotifyNoSnapshotTitle), Format(_(rsNotifyNoSnapshotText), [CurrentDescription]));
     exit;
   end;
-  LogShiftedLayout(lLayout, lShift);
+  LogMatch(lLayout, lMatch);
   FRestoreAttempts := 0;
   FMovedInCycle := 0;
   PerformRestore(lLayout);
@@ -795,8 +913,12 @@ begin
 end;
 
 function TDetectionEngine.IsRestoreAvailable: Boolean;
+var
+  lLayout: TLayoutSnapshot;
+  lMatch: TLayoutMatch;
 begin
-  Result := GetCurrentLayoutKey <> '';
+  // Ook een omgerekende indeling kan teruggezet worden.
+  Result := FindCurrentLayout(lLayout, lMatch);
 end;
 
 procedure TDetectionEngine.NotifyDisplayChange(const AReason: string);

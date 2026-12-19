@@ -12,7 +12,8 @@ interface
 uses
   Winapi.ShlObj,
   Winapi.Windows,
-  System.SysUtils;
+  System.SysUtils,
+  System.Types;
 
 type
   /// <summary>Eén icoon op het bureaublad. ParsingName (pad of CLSID-string) is de identiteit.</summary>
@@ -47,6 +48,7 @@ type
     function ReadIconsFrom(const AView: IFolderView): TArray<TDesktopIcon>;
     function ReadViewFlagsFrom(const AView: IFolderView): TDesktopViewFlags;
     function ApplyPositionsTo(const AView: IFolderView; const AIcons: TArray<TDesktopIcon>): TApplyResult;
+    function ReadSpacingFrom(const AView: IFolderView): TSize;
   public
     /// <summary>Vergeet de gecachte view; de volgende aanroep haalt hem opnieuw op (na herstart van Explorer).</summary>
     procedure ResetView;
@@ -54,6 +56,8 @@ type
     function ReadIcons: TArray<TDesktopIcon>;
     /// <summary>Automatisch schikken en uitlijnen op raster.</summary>
     function ReadViewFlags: TDesktopViewFlags;
+    /// <summary>Afstand tussen iconen (de celmaat van het raster) in pixels; 0,0 als de view hem niet geeft.</summary>
+    function ReadSpacing: TSize;
     /// <summary>Zet de iconen uit AIcons terug. Items die niet meer bestaan worden overgeslagen, nieuwe items blijven staan.</summary>
     function ApplyPositions(const AIcons: TArray<TDesktopIcon>): TApplyResult;
   end;
@@ -65,7 +69,6 @@ uses
   Winapi.ShLwApi,
   System.Generics.Collections,
   System.Generics.Defaults,
-  System.Types,
   System.Win.ComObj,
   mvr.Core.Lang;
 
@@ -319,6 +322,28 @@ begin
   except
     ResetView;
     Result := ReadViewFlagsFrom(GetFolderView);
+  end;
+end;
+
+function TDesktopShell.ReadSpacingFrom(const AView: IFolderView): TSize;
+var
+  lSpacing: TPoint;
+begin
+  Result := TSize.Create(0, 0);
+  lSpacing := Point(0, 0);
+  if Succeeded(AView.GetSpacing(lSpacing)) then
+  begin
+    Result := TSize.Create(lSpacing.X, lSpacing.Y);
+  end;
+end;
+
+function TDesktopShell.ReadSpacing: TSize;
+begin
+  try
+    Result := ReadSpacingFrom(GetFolderView);
+  except
+    ResetView;
+    Result := ReadSpacingFrom(GetFolderView);
   end;
 end;
 

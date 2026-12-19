@@ -73,6 +73,7 @@
         </RcCompile>
         <DCCReference Include="src\core\IconKeeper.Core.DesktopShell.pas"/>
         <DCCReference Include="src\core\IconKeeper.Core.DisplayConfig.pas"/>
+        <DCCReference Include="src\core\IconKeeper.Core.LayoutScaling.pas"/>
         <DCCReference Include="src\core\IconKeeper.Core.Engine.pas"/>
         <DCCReference Include="src\data\IconKeeper.Data.Layouts.pas"/>
         <DCCReference Include="src\data\IconKeeper.Data.Settings.pas"/>

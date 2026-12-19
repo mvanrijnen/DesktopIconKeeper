@@ -82,6 +82,10 @@ msgid "Balloon-meldingen tonen"
 msgstr "Show balloon notifications"
 
 #: IconKeeper.Core.Engine
+msgid "Bureaublad aangepast"
+msgstr "Desktop adjusted"
+
+#: IconKeeper.Core.Engine
 msgid "Bureaublad hersteld"
 msgstr "Desktop restored"
 
@@ -162,6 +166,10 @@ msgid "Er zijn geen bureaublad-iconen gevonden."
 msgstr "No desktop icons were found."
 
 #: IconKeeper.Core.Engine
+msgid "Explorer heeft %d omgerekend(e) icoon/iconen op het raster gelegd; zo gelaten."
+msgstr "Explorer snapped %d converted icon(s) to the grid; left as is."
+
+#: IconKeeper.Core.Engine
 msgid "Explorer heeft nog %d icoon/iconen verschoven; nieuwe poging."
 msgstr "Explorer moved %d more icon(s); trying again."
 
@@ -176,6 +184,10 @@ msgstr "No layout"
 #: IconKeeper.Core.Engine
 msgid "Geen indeling voor de exacte opstelling; die van een opstelling met schermen tot %d px verschoven gebruikt (%s), posities per scherm omgerekend."
 msgstr "No layout for the exact configuration; using the one of a configuration with displays shifted by up to %d px (%s), positions converted per display."
+
+#: IconKeeper.Core.Engine
+msgid "Geen indeling voor deze opstelling; die van de meest vergelijkbare opstelling omgerekend: %s  [%s]"
+msgstr "No layout for this configuration; converted the one of the most similar configuration: %s  [%s]"
 
 #: IconKeeper.Core.Engine
 msgid "Geen opgeslagen indeling voor deze configuratie; de huidige indeling wordt de basis."
@@ -285,6 +297,10 @@ msgstr "After %d attempt(s), %d icon(s) still differ; restore stopped."
 msgid "Niets opgeslagen"
 msgstr "Nothing saved"
 
+#: IconKeeper.UI.SettingsForm
+msgid "Nieuwe opstelling: vergelijkbare indeling omrekenen"
+msgstr "New configuration: convert a similar layout"
+
 #: IconKeeper.UI.TrayForm
 msgid "Nieuwe versie %s downloaden..."
 msgstr "Download new version %s..."
@@ -296,6 +312,10 @@ msgstr "New version available"
 #: IconKeeper.UI.TrayForm
 msgid "Nog geen indeling opgeslagen"
 msgstr "No layout saved yet"
+
+#: IconKeeper.Core.Engine
+msgid "Nog geen indeling voor %s: die van %s omgerekend (%d icoon/iconen)."
+msgstr "No layout yet for %s: converted the one of %s (%d icon(s))."
 
 #: IconKeeper.Core.Engine
 msgid "Nu herstellen"
@@ -316,6 +336,10 @@ msgstr "Save now (current configuration)"
 #: IconKeeper.UI.SettingsForm
 msgid "OK"
 msgstr "OK"
+
+#: IconKeeper.Core.Engine
+msgid "omgerekend van een vergelijkbare opstelling"
+msgstr "converted from a similar configuration"
 
 #: IconKeeper.UI.TrayForm
 msgid "Onverwachte fout: %s (%s)"

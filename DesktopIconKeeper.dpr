@@ -13,6 +13,7 @@ uses
   mvr.Win.SingleInstance,
   IconKeeper.Core.DesktopShell in 'src\core\IconKeeper.Core.DesktopShell.pas',
   IconKeeper.Core.DisplayConfig in 'src\core\IconKeeper.Core.DisplayConfig.pas',
+  IconKeeper.Core.LayoutScaling in 'src\core\IconKeeper.Core.LayoutScaling.pas',
   IconKeeper.Core.Engine in 'src\core\IconKeeper.Core.Engine.pas',
   IconKeeper.Data.Layouts in 'src\data\IconKeeper.Data.Layouts.pas',
   IconKeeper.Data.Settings in 'src\data\IconKeeper.Data.Settings.pas',

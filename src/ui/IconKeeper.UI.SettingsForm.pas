@@ -25,6 +25,7 @@ type
     FBalloonsCheck: TCheckBox;
     FLoggingCheck: TCheckBox;
     FUpdateCheck: TCheckBox;
+    FScaledRestoreCheck: TCheckBox;
     FLanguageCombo: TComboBox;
     FThemeCombo: TComboBox;
     procedure BuildControls;
@@ -83,6 +84,7 @@ resourcestring
   rsVerifyDelay = 'Controle-wachttijd na herstel (ms)';
   rsMaxAttempts = 'Maximaal aantal herstelpogingen';
   rsShiftMargin = 'Marge verschoven scherm (px)';
+  rsScaledRestore = 'Nieuwe opstelling: vergelijkbare indeling omrekenen';
   rsBalloons = 'Balloon-meldingen tonen';
   rsLogging = 'Logbestand bijhouden';
   rsCheckForUpdates = 'Dagelijks controleren op een nieuwe versie';
@@ -179,6 +181,8 @@ begin
   Inc(lTop, cRowHeight);
   FThemeCombo := AddComboRow(lTop, _(rsTheme), [_(rsSystem), _(rsLight), _(rsDark)]);
   Inc(lTop, cRowHeight + 4);
+  FScaledRestoreCheck := AddCheckBox(lTop, _(rsScaledRestore));
+  Inc(lTop, cRowHeight - 6);
   FBalloonsCheck := AddCheckBox(lTop, _(rsBalloons));
   Inc(lTop, cRowHeight - 6);
   FLoggingCheck := AddCheckBox(lTop, _(rsLogging));
@@ -256,6 +260,7 @@ begin
   FBalloonsCheck.Checked := ASettings.BalloonsEnabled;
   FLoggingCheck.Checked := ASettings.LoggingEnabled;
   FUpdateCheck.Checked := ASettings.CheckForUpdates;
+  FScaledRestoreCheck.Checked := ASettings.ScaledRestore;
 end;
 
 procedure TSettingsForm.StoreTo(const ASettings: TAppSettings);
@@ -270,6 +275,7 @@ begin
   ASettings.BalloonsEnabled := FBalloonsCheck.Checked;
   ASettings.LoggingEnabled := FLoggingCheck.Checked;
   ASettings.CheckForUpdates := FUpdateCheck.Checked;
+  ASettings.ScaledRestore := FScaledRestoreCheck.Checked;
 end;
 
 function TSettingsForm.IsValueValid(const AEdit: TEdit; const AMin, AMax: Integer; const AName: string): Boolean;

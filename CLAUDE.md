@@ -8,6 +8,8 @@ configuration and restores them when that configuration returns. The house rules
   MSBuild on `DesktopIconKeeper.dproj` works too (pass `/p:ProductVersion=37.0 /p:DCUFolder=...`).
 - Sources in `src\core`, `src\data` and `src\ui` (unit name follows the folder:
   `IconKeeper.Core.*`, `.Data.*`, `.UI.*`); see the units table in `docs\development.md`. The forms are code-only (`CreateNew`).
+- Tests: `tools\run-tests.cmd` (DUnitX, `tests\`); add a test there for every change in code that needs no Explorer
+  (such as `IconKeeper.Core.LayoutScaling`).
 - The manifest and version info live in `DesktopIconKeeper.Version.rc` (`Manifest_File=None` in the dproj).
 - Runtime data per user: `%APPDATA%\DesktopIconKeeper\` (`layouts.json`, `settings.json`, log).
 - Explorer calls are cross-process COM in an STA: messages are pumped during those calls. The engine

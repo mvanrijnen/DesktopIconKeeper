@@ -23,6 +23,16 @@ Shared code comes from [mvrCommon](https://github.com/mvanrijnen/mvrCommon), a g
 `3thParty\mvrCommon` on its `stable` branch; its `src\core`, `src\win` and `src\ui` are on the unit search path.
 Clone with `git clone --recurse-submodules` (or run `git submodule update --init` after a plain clone).
 
+## Tests
+
+```cmd
+tools\run-tests.cmd
+```
+
+Builds `tests\DesktopIconKeeperTests.dpr` (DUnitX console runner, Win64, DUnitX ships with RAD Studio) and runs it;
+it fails on a compiler warning or hint in our own units or on a failed test. The tests cover the parts that need no
+Explorer and no VCL, such as `IconKeeper.Core.LayoutScaling`.
+
 The manifest (PerMonitorV2 DPI, common controls v6, `asInvoker`) and the version info are in
 `DesktopIconKeeper.Version.rc`, which `brcc32` compiles.
 
@@ -105,6 +115,7 @@ and `src\ui` (`IconKeeper.UI.*`).
 | `IconKeeper.Core.DesktopShell` | shell/desktop access: read and place icons, folder flags |
 | `IconKeeper.Core.DisplayConfig` | configuration key and description; matching and converting shifted displays |
 | `IconKeeper.Core.Engine` | detection engine (state machine) |
+| `IconKeeper.Core.LayoutScaling` | converts a layout to a configuration with other display sizes (new configurations) |
 | `IconKeeper.Data.Layouts` | `layouts.json` |
 | `IconKeeper.Data.Settings` | `settings.json` |
 | `IconKeeper.UI.SettingsForm` | settings window |

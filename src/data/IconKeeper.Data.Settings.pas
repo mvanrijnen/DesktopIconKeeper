@@ -39,6 +39,7 @@ type
     FVerifyDelayMs: Integer;
     FMaxRestoreAttempts: Integer;
     FShiftMarginPx: Integer;
+    FScaledRestore: Boolean;
     FLanguage: string;
     FTheme: string;
     FBalloonsEnabled: Boolean;
@@ -68,6 +69,8 @@ type
     property MaxRestoreAttempts: Integer read FMaxRestoreAttempts write FMaxRestoreAttempts;
     /// <summary>Marge in pixels waarbinnen een verschoven scherm als dezelfde opstelling geldt (0 = alleen exact).</summary>
     property ShiftMarginPx: Integer read FShiftMarginPx write FShiftMarginPx;
+    /// <summary>Bij een opstelling zonder eigen indeling die van de meest vergelijkbare opstelling omrekenen.</summary>
+    property ScaledRestore: Boolean read FScaledRestore write FScaledRestore;
     /// <summary>Taal van de UI: 'system', 'nl' of 'en' (mvr.Core.Lang).</summary>
     property Language: string read FLanguage write FLanguage;
     /// <summary>Thema: 'system', 'light' of 'dark' (mvr.UI.Theme).</summary>
@@ -101,6 +104,7 @@ const
   scJsonVerifyDelay = 'verifyDelayMs';
   scJsonMaxRestoreAttempts = 'maxRestoreAttempts';
   scJsonShiftMargin = 'shiftMarginPx';
+  scJsonScaledRestore = 'scaledRestore';
   scJsonLanguage = 'language';
   scJsonTheme = 'theme';
   scSystem = 'system';
@@ -128,6 +132,7 @@ begin
   FVerifyDelayMs := cDefaultVerifyDelayMs;
   FMaxRestoreAttempts := cDefaultMaxRestoreAttempts;
   FShiftMarginPx := cDefaultShiftMarginPx;
+  FScaledRestore := True;
   FLanguage := scSystem;
   FTheme := scSystem;
   FBalloonsEnabled := True;
@@ -168,6 +173,7 @@ begin
     lRoot.TryGetValue<Integer>(scJsonVerifyDelay, FVerifyDelayMs);
     lRoot.TryGetValue<Integer>(scJsonMaxRestoreAttempts, FMaxRestoreAttempts);
     lRoot.TryGetValue<Integer>(scJsonShiftMargin, FShiftMarginPx);
+    lRoot.TryGetValue<Boolean>(scJsonScaledRestore, FScaledRestore);
     lRoot.TryGetValue<string>(scJsonLanguage, FLanguage);
     lRoot.TryGetValue<string>(scJsonTheme, FTheme);
     lRoot.TryGetValue<Boolean>(scJsonBalloons, FBalloonsEnabled);
@@ -195,6 +201,7 @@ begin
     lRoot.AddPair(scJsonVerifyDelay, TJSONNumber.Create(FVerifyDelayMs));
     lRoot.AddPair(scJsonMaxRestoreAttempts, TJSONNumber.Create(FMaxRestoreAttempts));
     lRoot.AddPair(scJsonShiftMargin, TJSONNumber.Create(FShiftMarginPx));
+    lRoot.AddPair(scJsonScaledRestore, TJSONBool.Create(FScaledRestore));
     lRoot.AddPair(scJsonLanguage, FLanguage);
     lRoot.AddPair(scJsonTheme, FTheme);
     lRoot.AddPair(scJsonBalloons, TJSONBool.Create(FBalloonsEnabled));

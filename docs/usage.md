@@ -36,6 +36,7 @@ Right-click the icon:
 | Maximum restore attempts | 2 | 1–10 | How often it tries again if icons are still misplaced after a restore. |
 | Shifted display margin (px) | 200 | 0–5000 | A display that was moved by at most this many pixels in Settings > Display (horizontally and vertically, relative to the main display) counts as the same configuration. The icons on that display move along. 0 = exact positions only. |
 | Language | System | System, Nederlands, English | The language of the menu, the settings, the notifications and the log. *System* follows the Windows display language: Dutch when that is Dutch, otherwise English. Takes effect at once. |
+| New configuration: convert a similar layout | on | | For a configuration without a layout of its own (also not within the margin), convert the layout of the most similar configuration with the same number of displays. See [How it works](how-it-works.md#new-configurations). |
 | Theme | System | System, Light, Dark | Light or dark settings window, menu and message boxes. *System* follows the Windows app mode (Settings > Personalization > Colors), also when you change it while the tool runs. Takes effect at once. |
 | Show balloon notifications | on | | A notification on a restore, a failed attempt or "Auto arrange". |
 | Keep a log file | off | | Writes `DesktopIconKeeper.log` in `%APPDATA%\DesktopIconKeeper\`. Turn this on when you want to report a problem. |

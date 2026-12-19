@@ -21,6 +21,9 @@ configuration returns.
 - **Restores automatically** as soon as a known configuration returns, checks the result and tries
   again if needed. A display that was only shifted a little (within an adjustable margin) counts as
   the same configuration; its icons move along.
+- **Handles new resolutions:** for a configuration it has not seen yet (a new Remote Desktop window
+  size, another resolution), it converts the layout of the most similar one instead of leaving
+  Explorer's icons-in-a-row.
 - **Never saves an intermediate state:** nothing is saved during a change or while the session is
   locked or disconnected.
 - **By hand** through the tray menu: save, restore, restore or delete a saved layout, or turn watching
