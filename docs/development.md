@@ -94,6 +94,12 @@ Requirements:
 - WiX 5: `dotnet tool install --global wix --version 5.0.2`, then
   `wix extension add -g WixToolset.UI.wixext/5.0.2` and `wix extension add -g WixToolset.Util.wixext/5.0.2`.
   Stay on WiX 5: WiX 6+ needs a separate license (OSMF EULA).
+- Signing (optional): a code-signing certificate in the Windows certificate store, used by
+  `3thParty\mvrCommon\tools\sign-certumcloud.ps1` (signtool from the Windows SDK). Its SHA-1 thumbprint comes
+  from `MVR_SIGN_THUMBPRINT` or `%APPDATA%\mvrCommon\signing.json` (`{"thumbprint": "..."}`), never from git.
+  For the Certum cloud certificate, SimplySign Desktop must be running and logged in. Then the exe, the setup.exe
+  with its uninstaller and the MSI are signed (Authenticode), and the release notes say so when all three are
+  valid; without a certificate nothing is signed and the release works as before.
 - For `-Publish`: the GitHub CLI (`gh`), signed in. Commit and push first, because the tag goes on the
   latest commit of `main`.
 

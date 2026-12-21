@@ -24,7 +24,9 @@ configuration and restores them when that configuration returns. The house rules
   `checkForUpdates` to false in settings.json, or the check a minute after start counts as a real user.
 - Release: `tools\make-release.ps1 [-Publish]` builds Release and makes the portable zip, the setup.exe
   (`installer\*.iss`, Inno Setup 6) and the MSI (`installer\*.wxs`, WiX 5, not 6+). Never change the Inno `AppId` or
-  the MSI `UpgradeCode`. GitHub: mvanrijnen/DesktopIconKeeper (MIT, issues and discussions on).
+  the MSI `UpgradeCode`. With a certificate configured (`3thParty\mvrCommon\tools\sign-certumcloud.ps1 -IsConfigured`
+  gives `yes`; SimplySign Desktop running and logged in) it signs the exe, the setup.exe (with its uninstaller) and the
+  MSI (Authenticode); without one it signs nothing. GitHub: mvanrijnen/DesktopIconKeeper (MIT, issues and discussions on).
 - Everything on GitHub is **English**: README, `docs\*.md` (update the matching doc with every feature), issues,
   commit messages, release notes. The app UI is Dutch (source) + English: every resourcestring use goes through
   `_()` (`mvr.Core.Lang`), translations in `lang\en.po`; run `python 3thParty\mvrCommon\tools\i18n.py update` and `check` after

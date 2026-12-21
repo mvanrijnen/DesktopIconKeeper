@@ -13,6 +13,8 @@
 # Met -Publish maakt het daarna een GitHub-release (tag v<versie>) met de drie bestanden (gh CLI, ingelogd).
 # Alles op GitHub is Engels: de release-notes hieronder en -Notes ook.
 # Schrijft de SHA-256 van elk bestand, ook in SHA256SUMS.txt.
+# With a configured certificate (mvrCommon's tools\sign-certumcloud.ps1; SimplySign Desktop running and logged in)
+# the exe, the setup.exe with its uninstaller and the msi are signed (Authenticode). Without one nothing is signed.
 param(
   [switch]$NoBuild,
   [switch]$Publish,
@@ -26,10 +28,18 @@ $repo = 'mvanrijnen/DesktopIconKeeper'
 $release = Join-Path $root '.Output\Win64\Release'
 $dist = Join-Path $release 'dist'
 $exe = Join-Path $release 'DesktopIconKeeper.exe'
+$sign = Join-Path $root '3thParty\mvrCommon\tools\sign-certumcloud.ps1'
+$signArgs = @{ Description = 'DesktopIconKeeper'; Url = 'https://github.com/mvanrijnen/DesktopIconKeeper' }
+$signing = (& $sign -IsConfigured) -eq 'yes'
 
 if (-not $NoBuild) {
   & cmd /c "`"$root\build_DesktopIconKeeper.cmd`" Release"
   if ($LASTEXITCODE -ne 0) { throw "Build mislukt ($LASTEXITCODE)" }
+}
+# Sign the exe before staging, so the zip, the setup.exe and the msi all carry the signed exe.
+if ($signing -and (Get-AuthenticodeSignature $exe).Status -ne 'Valid') {
+  & $sign @signArgs $exe
+  if ($LASTEXITCODE -ne 0) { throw "Signeren van de exe mislukt ($LASTEXITCODE)" }
 }
 $version = Get-ExeVersion -Path $exe
 # MSI: yy.mm.xxx; xxx loopt door (nooit teruggezet), dus de MSI-versie stijgt altijd.
@@ -52,7 +62,12 @@ $zip = Join-Path $dist "DesktopIconKeeper-$version-win64-portable.zip"
 Compress-Archive -Path (Join-Path $stage 'DesktopIconKeeper.exe'), (Join-Path $stage 'LICENSE') -DestinationPath $zip -CompressionLevel Optimal
 
 # 2. setup.exe.
-& $iscc /Q "/DAppVersion=$version" "/DStageDir=$stage" "/DOutputDir=$dist" (Join-Path $root 'installer\DesktopIconKeeper.iss')
+$isccArgs = @('/Q', "/DAppVersion=$version", "/DStageDir=$stage", "/DOutputDir=$dist")
+if ($signing) {
+  # Inno Setup signs the uninstaller and the setup.exe through this tool ($q = quote, $f = quoted file name).
+  $isccArgs += @('/DSignToolName=mvrsign', ('/Smvrsign=powershell.exe -NoProfile -ExecutionPolicy Bypass -File $q' + $sign + '$q ' + "-Description $($signArgs.Description) -Url $($signArgs.Url)" + ' $f'))
+}
+& $iscc @isccArgs (Join-Path $root 'installer\DesktopIconKeeper.iss')
 if ($LASTEXITCODE -ne 0) { throw "ISCC mislukt ($LASTEXITCODE)" }
 $setup = Join-Path $dist "DesktopIconKeeper-$version-setup.exe"
 
@@ -62,7 +77,15 @@ $msi = Join-Path $dist "DesktopIconKeeper-$version-win64.msi"
 & $wix build -arch x64 -ext WixToolset.UI.wixext -ext WixToolset.Util.wixext -d "ProductVersion=$msiVersion" -d "FullVersion=$version" -d "StageDir=$stage" -d "LicenseRtf=$rtf" -o $msi (Join-Path $root 'installer\DesktopIconKeeper.wxs')
 if ($LASTEXITCODE -ne 0) { throw "wix build mislukt ($LASTEXITCODE)" }
 Remove-Item ([IO.Path]::ChangeExtension($msi, '.wixpdb')) -Force -ErrorAction SilentlyContinue
+if ($signing) {
+  & $sign @signArgs $msi
+  if ($LASTEXITCODE -ne 0) { throw "Signeren van de msi mislukt ($LASTEXITCODE)" }
+}
 Remove-Item $stage -Recurse -Force
+
+# Signature status per file; the release notes mention signing only when all three are valid.
+$signed = [ordered]@{ exe = (Get-AuthenticodeSignature $exe).Status; setup = (Get-AuthenticodeSignature $setup).Status; msi = (Get-AuthenticodeSignature $msi).Status }
+$allSigned = @($signed.Values | Where-Object { $_ -ne 'Valid' }).Count -eq 0
 
 $files = @($zip, $setup, $msi)
 $sums = Write-Sha256Sums -Files $files -OutputDir $dist
@@ -76,16 +99,19 @@ Write-Output "Versie:  $version (MSI $msiVersion)"
 Write-Output "Bestand: $versionJson"
 $files | ForEach-Object { Write-Output "Bestand: $_" }
 $sums | ForEach-Object { Write-Output "SHA-256: $_" }
+Write-Output ("Signed:  exe {0}, setup {1}, msi {2}" -f $signed.exe, $signed.setup, $signed.msi)
 
 if ($Publish) {
   # Resolved issues: alle als afgerond gesloten issues die nog in geen enkele eerdere release-notes staan (#n).
   $fixed = Get-ResolvedIssuesMarkdown -Repo $repo
+  $signedLine = if ($allSigned) { "`nThe exe, the setup.exe and the MSI are signed (Authenticode).`n" } else { '' }
   $text = @"
 $Notes
 
 $fixed
 
 ## Downloads
+$signedLine
 
 | File | What |
 |---|---|

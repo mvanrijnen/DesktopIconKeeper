@@ -40,6 +40,10 @@ Compression=lzma2/max
 SolidCompression=yes
 OutputDir={#OutputDir}
 OutputBaseFilename=DesktopIconKeeper-{#AppVersion}-setup
+#ifdef SignToolName
+SignTool={#SignToolName}
+SignedUninstaller=yes
+#endif
 
 [Languages]
 Name: "nl"; MessagesFile: "compiler:Languages\Dutch.isl"
