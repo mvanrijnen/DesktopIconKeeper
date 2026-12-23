@@ -26,6 +26,8 @@ type
     procedure Load_FileWithoutVersion_TurnsScaledRestoreOn;
     [Test]
     procedure SaveAndLoad_KeepsChosenValues;
+    [Test]
+    procedure Save_AfterInvalidFile_KeepsThatFile;
   end;
 
 implementation
@@ -121,6 +123,25 @@ begin
     lSettings.Load;
     Assert.IsFalse(lSettings.ScaledRestore);
     Assert.AreEqual(0, lSettings.ShiftMarginPx);
+  finally
+    FreeAndNil(lSettings);
+  end;
+end;
+
+procedure TAppSettingsTests.Save_AfterInvalidFile_KeepsThatFile;
+const
+  scInvalid = '{"paused":true';
+var
+  lSettings: TAppSettings;
+begin
+  TFile.WriteAllText(FFileName, scInvalid);
+  lSettings := nil;
+  try
+    lSettings := TAppSettings.Create(FFileName);
+    Assert.WillRaise(lSettings.Load, EAppSettings);
+    lSettings.Save;
+    Assert.AreEqual(scInvalid, TFile.ReadAllText(FFileName + '.corrupt'));
+    lSettings.Load;
   finally
     FreeAndNil(lSettings);
   end;

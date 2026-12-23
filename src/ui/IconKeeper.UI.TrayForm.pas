@@ -254,7 +254,7 @@ begin
   except
     on E: Exception do
     begin
-      // Een onleesbaar bestand wordt bij de eerstvolgende save overschreven; laat het spoor in het log.
+      // De store zet een ongeldig bestand opzij en overschrijft een vergrendeld bestand niet ongelezen.
       FLog.Error(_(rsLogStartupError), [FStore.FileName, E.Message]);
     end;
   end;

@@ -242,8 +242,8 @@ msgid "Indeling voor %s teruggezet (%d icoon/iconen)."
 msgstr "Layout for %s restored (%d icon(s))."
 
 #: IconKeeper.Data.Layouts
-msgid "Indelingenbestand %s is geen geldig JSON-object."
-msgstr "Layouts file %s is not a valid JSON object."
+msgid "Indelingenbestand %s is ongeldig; bewaard als %s. Aantal indelingen uit de vorige versie: %d."
+msgstr "Layouts file %s is invalid; kept as %s. Layouts read from the previous version: %d."
 
 #: IconKeeper.UI.TrayForm
 msgid "Instellingen..."

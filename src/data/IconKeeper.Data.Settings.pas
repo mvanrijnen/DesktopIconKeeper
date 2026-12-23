@@ -1,7 +1,8 @@
 ﻿unit IconKeeper.Data.Settings;
 
 { Instellingen in %APPDATA%\DesktopIconKeeper\settings.json. Ontbrekende of
-  ongeldige waarden vallen terug op de standaard en worden binnen de grenzen gezet. }
+  ongeldige waarden vallen terug op de standaard en worden binnen de grenzen gezet. Een bestand dat ongeldig of niet
+  te openen is, wordt voor de volgende save opzij gezet als settings.json.corrupt. }
 
 interface
 
@@ -48,6 +49,8 @@ type
     FCheckForUpdates: Boolean;
     FLastUpdateCheck: string;
     FAnnouncedVersion: string;
+    /// <summary>Het bestand bestaat, maar is niet gelezen: opzij zetten voordat Save het vervangt.</summary>
+    FIsUnread: Boolean;
     procedure ApplyDefaults;
     procedure Normalize;
   public
@@ -111,6 +114,7 @@ const
   scJsonLanguage = 'language';
   scJsonTheme = 'theme';
   scSystem = 'system';
+  scCorruptSuffix = '.corrupt';
   scJsonBalloons = 'balloonsEnabled';
   scJsonLogging = 'loggingEnabled';
   scJsonPaused = 'paused';
@@ -196,13 +200,15 @@ begin
   ApplyDefaults;
   // Een save die tussen schrijven en hernoemen werd onderbroken: neem het .tmp-bestand over.
   TAtomicFile.RecoverInterruptedSave(FFileName);
-  if not FileExists(FFileName) then
+  FIsUnread := FileExists(FFileName);
+  if not FIsUnread then
     exit;
   lValue := nil;
   try
     lValue := TJSONObject.ParseJSONValue(TAtomicFile.ReadText(FFileName));
     if not (lValue is TJSONObject) then
       raise EAppSettings.CreateFmt(_(rsInvalidSettings), [FFileName]);
+    FIsUnread := False;
     lRoot := TJSONObject(lValue);
     ReadValue(lRoot, scJsonDetectionInterval, FDetectionIntervalMs);
     ReadValue(lRoot, scJsonSettleDelay, FSettleDelayMs);
@@ -254,6 +260,11 @@ begin
     lRoot.AddPair(scJsonCheckForUpdates, TJSONBool.Create(FCheckForUpdates));
     lRoot.AddPair(scJsonLastUpdateCheck, FLastUpdateCheck);
     lRoot.AddPair(scJsonAnnouncedVersion, FAnnouncedVersion);
+    if FIsUnread and FileExists(FFileName) then
+    begin
+      TAtomicFile.ReplaceFile(FFileName, FFileName + scCorruptSuffix);
+    end;
+    FIsUnread := False;
     TAtomicFile.WriteText(FFileName, lRoot.Format(cJsonIndent));
   finally
     FreeAndNil(lRoot);

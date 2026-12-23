@@ -85,5 +85,11 @@ The JSON files are written atomically: first a `.tmp` file, then `MoveFileEx` wi
 the next start takes the `.tmp` over; when both exist the `.tmp` is an unfinished write and is deleted.
 Times in `layouts.json` are UTC.
 
+Every save of `layouts.json` keeps the previous version as `layouts.json.bak`. If `layouts.json` is invalid at
+startup, it is kept as `layouts.json.corrupt` and the layouts are read from the `.bak`. If it cannot be opened (locked by
+another program), it is read again and merged right before the next save; as long as that fails nothing is
+overwritten. An invalid or locked `settings.json` gives the default settings and is kept as
+`settings.json.corrupt` on the next save.
+
 Installing, updating and uninstalling always leave this folder alone. To remove everything, delete it
 yourself.
