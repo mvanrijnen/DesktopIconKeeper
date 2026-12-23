@@ -90,6 +90,8 @@ type
     FRestoreAttempts: Integer;
     FMovedInCycle: Integer;
     FConsecutiveErrors: Integer;
+    /// <summary>Deze tick wachtte alleen; dat zegt niets over de bereikbaarheid van Explorer.</summary>
+    FIsWaitingTick: Boolean;
     FIsBusy: Boolean;
     FIsChangePending: Boolean;
     FPendingReason: string;
@@ -574,11 +576,15 @@ begin
   if FIsBusy then
     exit;
   FIsBusy := True;
+  FIsWaitingTick := False;
   try
     try
       AAction();
-      FConsecutiveErrors := 0;
-      FLastError := '';
+      if not FIsWaitingTick then
+      begin
+        FConsecutiveErrors := 0;
+        FLastError := '';
+      end;
     except
       on E: Exception do
       begin
@@ -639,6 +645,9 @@ begin
   end;
   if FCurrentKey = '' then
     exit;
+  FIsWaitingTick := (FState <> TEngineState.Monitoring) and not IsDeadlinePassed;
+  if FIsWaitingTick then
+    exit;
   case FState of
     TEngineState.Monitoring:
       begin
@@ -650,24 +659,15 @@ begin
       end;
     TEngineState.Settling:
       begin
-        if IsDeadlinePassed then
-        begin
-          FinishSettle;
-        end;
+        FinishSettle;
       end;
     TEngineState.Verifying:
       begin
-        if IsDeadlinePassed then
-        begin
-          VerifyRestore;
-        end;
+        VerifyRestore;
       end;
     TEngineState.Cooldown:
       begin
-        if IsDeadlinePassed then
-        begin
-          EnterMonitoring;
-        end;
+        EnterMonitoring;
       end;
   end;
 end;
@@ -720,6 +720,7 @@ end;
 procedure TDetectionEngine.BeginSettle(const AReason: string);
 begin
   FState := TEngineState.Settling;
+  FConsecutiveErrors := 0;
   FRestoreAttempts := 0;
   FMovedInCycle := 0;
   SetDeadline(FSettings.SettleDelayMs);
@@ -961,6 +962,7 @@ begin
     exit;
   end;
   LogMatch(lLayout, lMatch);
+  FConsecutiveErrors := 0;
   FRestoreAttempts := 0;
   FMovedInCycle := 0;
   PerformRestore(lLayout);
