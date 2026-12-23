@@ -381,9 +381,8 @@ end;
 
 procedure TTrayForm.HandleTaskbarCreated;
 begin
-  // Explorer is herstart: het tray-icoon is weg en de gecachte desktop-view is dood.
-  FTrayIcon.Visible := False;
-  FTrayIcon.Visible := True;
+  // Explorer is herstart: de gecachte desktop-view is dood. Het tray-icoon voegt TTrayIcon zelf opnieuw toe; Visible
+  // hier omzetten geeft een exception als de shell het icoon niet meer kent, en dan blijft het icoon weg.
   FLog.Info(_(rsLogExplorerRestarted));
   FEngine.NotifyShellRestarted;
   UpdateTrayHint;
