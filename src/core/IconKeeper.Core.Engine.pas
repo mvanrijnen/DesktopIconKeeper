@@ -34,7 +34,12 @@
   aantal schermen omgerekend naar de schermmaten van nu. Die bron blijft bewaard;
   de eerstvolgende save legt het resultaat vast onder de nieuwe sleutel. Schuift
   Explorer de omgerekende iconen nog wat op het raster, dan is dat geen mislukt
-  herstel: er volgt geen nieuwe poging en geen waarschuwing. }
+  herstel: er volgt geen nieuwe poging en geen waarschuwing.
+
+  Vorige versie (FIsUnconfirmed): na het starten, na hervatten, bij automatisch schikken en na een onvolledig herstel
+  staat er misschien iets anders dan de opgeslagen indeling, zonder dat de gebruiker dat zo heeft neergezet. Vervangt
+  de eerstvolgende save dan verplaatste iconen, dan blijft de oude indeling bewaard als vorige versie
+  (RestorePrevious). Gewone saves laten die vorige versie staan. }
 
 interface
 
@@ -89,6 +94,8 @@ type
     FIsChangePending: Boolean;
     FPendingReason: string;
     FIsSessionActive: Boolean;
+    /// <summary>De opgeslagen indeling is niet teruggezet; de eerstvolgende save kan een goede indeling vervangen.</summary>
+    FIsUnconfirmed: Boolean;
     FLastError: string;
     FOnStatusChanged: TNotifyEvent;
     FOnNotify: TEngineNotifyEvent;
@@ -118,6 +125,7 @@ type
     procedure StoreIcons(const AIcons: TArray<TDesktopIcon>; const AReason: string);
     procedure ExecuteSaveNow;
     procedure ExecuteRestoreNow;
+    procedure ExecuteRestorePrevious;
     procedure SetDeadline(const ADelayMs: Integer);
     function IsDeadlinePassed: Boolean;
     procedure UpdateTimerInterval;
@@ -145,6 +153,8 @@ type
     procedure SaveNow;
     /// <summary>De opgeslagen indeling van de huidige configuratie direct terugzetten.</summary>
     procedure RestoreNow;
+    /// <summary>Wisselt de indeling van de huidige configuratie met haar vorige versie en zet die terug.</summary>
+    procedure RestorePrevious;
     /// <summary>Verwijdert de indeling voor AKey en schrijft het bestand weg.</summary>
     procedure DeleteLayout(const AKey: string);
     /// <summary>True als er een indeling voor de huidige configuratie is: opgeslagen, verschoven of omgerekend.</summary>
@@ -191,6 +201,7 @@ resourcestring
   rsContextTick = 'Detectie';
   rsContextSave = 'Nu opslaan';
   rsContextRestore = 'Nu herstellen';
+  rsContextRestorePrevious = 'Vorige versie herstellen';
   rsLogStarted = 'Engine gestart; configuratie: %s  [%s]';
   rsLogConfigurationChanged = 'Configuratie gewijzigd naar: %s  [%s]';
   rsLogSettle = '%s; rustperiode %d ms (%s).';
@@ -201,6 +212,8 @@ resourcestring
   rsLogDrift = 'Explorer heeft nog %d icoon/iconen verschoven; nieuwe poging.';
   rsLogGivenUp = 'Na %d poging(en) wijken nog %d icoon/iconen af; herstel gestopt.';
   rsLogSaved = 'Indeling opgeslagen (%s): %d iconen; %s.';
+  rsLogPreviousKept = 'De vervangen indeling is bewaard als vorige versie (%d iconen).';
+  rsLogPreviousSwapped = 'Vorige versie van de indeling gekozen (%d iconen); de andere is nu de vorige versie.';
   rsLogDeleted = 'Indeling verwijderd: %s  [%s]';
   rsLogSuspended = 'Sessie inactief (%s); opslaan gepauzeerd.';
   rsLogPaused = 'Automatische detectie gepauzeerd.';
@@ -224,7 +237,7 @@ resourcestring
   rsYes = 'aan';
   rsNo = 'uit';
   rsNotifyAutoArrangeTitle = 'Automatisch schikken staat aan';
-  rsNotifyAutoArrangeText = 'Zet "Automatisch schikken" uit (rechtsklik op het bureaublad > Beeld) om indelingen te kunnen herstellen.';
+  rsNotifyAutoArrangeText = 'Zet "Automatisch schikken" uit (rechtsklik op het bureaublad > Beeld) om indelingen te kunnen herstellen. Kies daarna zo nodig Opgeslagen indelingen > Vorige versie herstellen.';
   rsNotifyRestoredTitle = 'Bureaublad hersteld';
   rsNotifyRestoredText = 'Indeling voor %s teruggezet (%d icoon/iconen).';
   rsNotifyPartialTitle = 'Herstel onvolledig';
@@ -375,6 +388,7 @@ begin
   begin
     FLog.Info(_(rsLogResumedDetection));
     UpdateConfiguration;
+    FIsUnconfirmed := True;
     // Eerst een rustperiode: de gebruiker heeft net iets gedaan, leg dat niet halverwege vast.
     EnterCooldown;
   end;
@@ -466,6 +480,12 @@ begin
   begin
     ALayout.Icons[i].Position := FCurrentConfiguration.TranslatePoint(lBestStored, lBestMap, ALayout.Icons[i].Position);
   end;
+  ALayout.PreviousIcons := Copy(ALayout.PreviousIcons);
+  for i := 0 to High(ALayout.PreviousIcons) do
+  begin
+    ALayout.PreviousIcons[i].Position := FCurrentConfiguration.TranslatePoint(lBestStored, lBestMap,
+      ALayout.PreviousIcons[i].Position);
+  end;
 end;
 
 function TDetectionEngine.FindScaledLayout(out ALayout: TLayoutSnapshot): Boolean;
@@ -528,6 +548,7 @@ begin
   FLog.Info(_(rsLogStarted), [CurrentDescription, FCurrentKey]);
   // Bij het starten niet herstellen: Explorer kan bij het aanmelden nog bezig zijn,
   // en wat er nu staat is wat de gebruiker het laatst zag. Wel eerst even rust.
+  FIsUnconfirmed := True;
   EnterCooldown;
   FTimer.Enabled := True;
   DoStatusChanged;
@@ -565,6 +586,7 @@ begin
           begin
             FLog.Warning(_(rsLogTooManyErrors));
             FConsecutiveErrors := 0;
+            FIsUnconfirmed := True;
             EnterCooldown;
           end
           else
@@ -712,6 +734,7 @@ begin
   begin
     FLog.Warning(_(rsLogAutoArrange));
     DoNotify(TNotifyKind.Warning, _(rsNotifyAutoArrangeTitle), _(rsNotifyAutoArrangeText));
+    FIsUnconfirmed := True;
     EnterCooldown;
     exit;
   end;
@@ -761,6 +784,7 @@ begin
   end;
   if lDrift = 0 then
   begin
+    FIsUnconfirmed := False;
     FLog.Info(_(rsLogVerified), [FRestoreAttempts, FMovedInCycle]);
     if FMovedInCycle > 0 then
     begin
@@ -777,6 +801,7 @@ begin
   end;
   FLog.Warning(_(rsLogGivenUp), [FRestoreAttempts, lDrift]);
   DoNotify(TNotifyKind.Warning, _(rsNotifyPartialTitle), Format(_(rsNotifyPartialText), [FRestoreAttempts, lDrift]));
+  FIsUnconfirmed := True;
   EnterCooldown;
 end;
 
@@ -832,7 +857,10 @@ begin
   else if not DescribeChanges(lLayout.Icons, lIcons, FLog, lSummary) then
   begin
     if lMatch.Kind = TLayoutMatchKind.Exact then
+    begin
+      FIsUnconfirmed := False;
       exit;
+    end;
     lSummary := _(rsShiftedSummary);
   end;
   StoreIcons(lIcons, Format(_(rsReasonAutomatic), [lSummary]));
@@ -842,15 +870,31 @@ procedure TDetectionEngine.StoreIcons(const AIcons: TArray<TDesktopIcon>; const 
 var
   lLayout: TLayoutSnapshot;
   lMatch: TLayoutMatch;
+  lIsReplacing: Boolean;
 begin
-  // Een indeling van een verschoven opstelling gaat op in die van deze opstelling: één per opstelling.
   // De bron van een omgerekende indeling blijft: die hoort bij een andere opstelling.
-  if FindCurrentLayout(lLayout, lMatch) and (lMatch.Kind = TLayoutMatchKind.Shifted) then
+  lIsReplacing := FindCurrentLayout(lLayout, lMatch) and (lMatch.Kind <> TLayoutMatchKind.Scaled);
+  // Een indeling van een verschoven opstelling gaat op in die van deze opstelling: één per opstelling.
+  if lIsReplacing and (lMatch.Kind = TLayoutMatchKind.Shifted) then
   begin
     FStore.DeleteLayout(lLayout.Key);
     FLog.Info(_(rsLogReplaced), [lLayout.Key]);
   end;
   FStore.StoreLayout(FCurrentKey, CurrentDescription, AIcons);
+  if lIsReplacing then
+  begin
+    if TLayoutStore.IsReplacementRisky(lLayout.Icons, AIcons, FIsUnconfirmed) then
+    begin
+      FStore.StorePrevious(FCurrentKey, lLayout.Icons, lLayout.SavedUtc);
+      FLog.Info(_(rsLogPreviousKept), [Length(lLayout.Icons)]);
+    end
+    else
+    begin
+      // Bij een verschoven opstelling verhuist de vorige versie mee (omgerekend door FindCurrentLayout).
+      FStore.StorePrevious(FCurrentKey, lLayout.PreviousIcons, lLayout.PreviousUtc);
+    end;
+  end;
+  FIsUnconfirmed := False;
   FStore.Save;
   FLog.Info(_(rsLogSaved), [CurrentDescription, Length(AIcons), AReason]);
 end;
@@ -871,6 +915,8 @@ begin
     DoNotify(TNotifyKind.Warning, _(rsNotifyNoIconsTitle), _(rsNotifyNoIconsText));
     exit;
   end;
+  // Tijdens een herstel of pauze kan de opgeslagen indeling een heel andere zijn dan wat er nu staat.
+  FIsUnconfirmed := FIsUnconfirmed or Paused or (FState <> TEngineState.Monitoring);
   StoreIcons(lIcons, _(rsReasonManual));
   // Handmatig opslaan = de gebruiker is tevreden; een lopend herstel heeft geen zin meer.
   EnterMonitoring;
@@ -898,6 +944,25 @@ begin
   FRestoreAttempts := 0;
   FMovedInCycle := 0;
   PerformRestore(lLayout);
+end;
+
+procedure TDetectionEngine.RestorePrevious;
+begin
+  RunGuarded(_(rsContextRestorePrevious), ExecuteRestorePrevious);
+end;
+
+procedure TDetectionEngine.ExecuteRestorePrevious;
+var
+  lLayout: TLayoutSnapshot;
+begin
+  UpdateConfiguration;
+  if not FindStoredLayout(lLayout) or not FStore.SwapPrevious(lLayout.Key) then
+    exit;
+  FLog.Info(_(rsLogPreviousSwapped), [Length(lLayout.PreviousIcons)]);
+  // Tot het herstel bevestigd is, mag een save de gekozen versie niet zomaar vervangen.
+  FIsUnconfirmed := True;
+  ExecuteRestoreNow;
+  FStore.Save;
 end;
 
 procedure TDetectionEngine.DeleteLayout(const AKey: string);

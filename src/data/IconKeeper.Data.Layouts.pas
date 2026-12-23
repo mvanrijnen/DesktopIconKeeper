@@ -8,10 +8,14 @@
         "2560x1440@0,0/144P|1920x1080@2560,0/96": {
           "savedUtc": "2026-12-12T09:15:00.000Z",
           "description": "2560x1440 144 dpi (primair) + 1920x1080 96 dpi",
-          "items": [ { "parsingName": "C:\\Users\\...\\Desktop\\a.txt", "displayName": "a", "x": 10, "y": 20 } ]
+          "items": [ { "parsingName": "C:\\Users\\...\\Desktop\\a.txt", "displayName": "a", "x": 10, "y": 20 } ],
+          "previous": { "savedUtc": "...", "items": [ ... ] }
         }
       }
     }
+
+  "previous" is de vorige versie van een indeling; die is er alleen als de indeling is vervangen zonder dat ze eerst
+  was teruggezet (IsReplacementRisky).
 
   Tijden staan in UTC; omzetten naar lokale tijd gebeurt pas in de UI.
 
@@ -33,6 +37,11 @@ type
     Description: string;
     SavedUtc: TDateTime;
     Icons: TArray<TDesktopIcon>;
+    /// <summary>Vorige versie; leeg als die er niet is.</summary>
+    PreviousIcons: TArray<TDesktopIcon>;
+    PreviousUtc: TDateTime;
+    /// <summary>True als er een vorige versie is.</summary>
+    function IsPreviousAvailable: Boolean;
   end;
 
   /// <summary>layouts.json is onleesbaar.</summary>
@@ -61,8 +70,15 @@ type
     function TryGetLayout(const AKey: string; out ALayout: TLayoutSnapshot): Boolean;
     /// <summary>True als er een indeling voor AKey is.</summary>
     function IsLayoutStored(const AKey: string): Boolean;
-    /// <summary>Legt de indeling voor AKey vast (in het geheugen; roep daarna Save aan).</summary>
+    /// <summary>Legt de indeling voor AKey vast (in het geheugen; roep daarna Save aan). Een vorige versie blijft.</summary>
     procedure StoreLayout(const AKey, ADescription: string; const AIcons: TArray<TDesktopIcon>);
+    /// <summary>Legt AIcons vast als vorige versie van de indeling voor AKey (in het geheugen).</summary>
+    procedure StorePrevious(const AKey: string; const AIcons: TArray<TDesktopIcon>; const ASavedUtc: TDateTime);
+    /// <summary>Wisselt de indeling voor AKey met haar vorige versie (in het geheugen); False als die er niet is.</summary>
+    function SwapPrevious(const AKey: string): Boolean;
+    /// <summary>True als AOld bewaard moet blijven wanneer ANew hem vervangt: er zijn iconen verplaatst terwijl AOld
+    /// niet eerst is teruggezet (AIsUnconfirmed), of een groot deel van de iconen is ineens weg.</summary>
+    class function IsReplacementRisky(const AOld, ANew: TArray<TDesktopIcon>; const AIsUnconfirmed: Boolean): Boolean; static;
     /// <summary>Verwijdert de indeling voor AKey (in het geheugen; roep daarna Save aan).</summary>
     procedure DeleteLayout(const AKey: string);
     /// <summary>Alle indelingen, nieuwste eerst.</summary>
@@ -77,6 +93,7 @@ uses
   System.DateUtils,
   System.Generics.Defaults,
   System.JSON,
+  System.Types,
   mvr.Core.Files,
   mvr.Core.Lang;
 
@@ -88,11 +105,14 @@ const
   scJsonSavedUtc = 'savedUtc';
   scJsonDescription = 'description';
   scJsonItems = 'items';
+  scJsonPrevious = 'previous';
   scJsonParsingName = 'parsingName';
   scJsonDisplayName = 'displayName';
   scJsonX = 'x';
   scJsonY = 'y';
   scCorruptSuffix = '.corrupt';
+  // Vanaf zoveel verdwenen iconen, en minstens de helft, is het bureaublad waarschijnlijk niet compleet uitgelezen.
+  cMinMissingIcons = 3;
 
 resourcestring
   rsInvalidLayouts = 'Indelingenbestand %s is ongeldig; bewaard als %s. Aantal indelingen uit de vorige versie: %d.';
@@ -107,25 +127,13 @@ begin
   AObject.TryGetValue<string>(scJsonDisplayName, AIcon.DisplayName);
 end;
 
-function ParseSnapshot(const AKey: string; const AObject: TJSONObject): TLayoutSnapshot;
+function ParseIcons(const AObject: TJSONObject): TArray<TDesktopIcon>;
 var
-  lSavedUtc: string;
   lItems: TJSONArray;
   lItem: TJSONValue;
   lIcon: TDesktopIcon;
   lIcons: TList<TDesktopIcon>;
 begin
-  Result := Default(TLayoutSnapshot);
-  Result.Key := AKey;
-  AObject.TryGetValue<string>(scJsonDescription, Result.Description);
-  if AObject.TryGetValue<string>(scJsonSavedUtc, lSavedUtc) then
-  begin
-    // Een ongeldige datum kost alleen de datum (0 = onbekend), niet de indeling.
-    if not TryISO8601ToDate(lSavedUtc, Result.SavedUtc, True) then
-    begin
-      Result.SavedUtc := 0;
-    end;
-  end;
   lIcons := nil;
   try
     lIcons := TList<TDesktopIcon>.Create;
@@ -139,37 +147,84 @@ begin
         end;
       end;
     end;
-    Result.Icons := lIcons.ToArray;
+    Result := lIcons.ToArray;
   finally
     FreeAndNil(lIcons);
   end;
 end;
 
-function BuildSnapshotJson(const ASnapshot: TLayoutSnapshot): TJSONObject;
+{ Een ongeldige datum kost alleen de datum (0 = onbekend), niet de indeling. }
+function ParseSavedUtc(const AObject: TJSONObject): TDateTime;
+var
+  lSavedUtc: string;
+begin
+  if not AObject.TryGetValue<string>(scJsonSavedUtc, lSavedUtc) or not TryISO8601ToDate(lSavedUtc, Result, True) then
+  begin
+    Result := 0;
+  end;
+end;
+
+function ParseSnapshot(const AKey: string; const AObject: TJSONObject): TLayoutSnapshot;
+var
+  lPrevious: TJSONObject;
+begin
+  Result := Default(TLayoutSnapshot);
+  Result.Key := AKey;
+  AObject.TryGetValue<string>(scJsonDescription, Result.Description);
+  Result.SavedUtc := ParseSavedUtc(AObject);
+  Result.Icons := ParseIcons(AObject);
+  if AObject.TryGetValue<TJSONObject>(scJsonPrevious, lPrevious) then
+  begin
+    Result.PreviousUtc := ParseSavedUtc(lPrevious);
+    Result.PreviousIcons := ParseIcons(lPrevious);
+  end;
+end;
+
+procedure AddIcons(const AObject: TJSONObject; const ASavedUtc: TDateTime; const AIcons: TArray<TDesktopIcon>);
 var
   lItems: TJSONArray;
   lItem: TJSONObject;
   lIcon: TDesktopIcon;
 begin
+  AObject.AddPair(scJsonSavedUtc, DateToISO8601(ASavedUtc, True));
+  lItems := TJSONArray.Create;
+  AObject.AddPair(scJsonItems, lItems);
+  for lIcon in AIcons do
+  begin
+    lItem := TJSONObject.Create;
+    lItems.AddElement(lItem);
+    lItem.AddPair(scJsonParsingName, lIcon.ParsingName);
+    lItem.AddPair(scJsonDisplayName, lIcon.DisplayName);
+    lItem.AddPair(scJsonX, TJSONNumber.Create(lIcon.Position.X));
+    lItem.AddPair(scJsonY, TJSONNumber.Create(lIcon.Position.Y));
+  end;
+end;
+
+function BuildSnapshotJson(const ASnapshot: TLayoutSnapshot): TJSONObject;
+var
+  lPrevious: TJSONObject;
+begin
   Result := TJSONObject.Create;
   try
-    Result.AddPair(scJsonSavedUtc, DateToISO8601(ASnapshot.SavedUtc, True));
     Result.AddPair(scJsonDescription, ASnapshot.Description);
-    lItems := TJSONArray.Create;
-    Result.AddPair(scJsonItems, lItems);
-    for lIcon in ASnapshot.Icons do
+    AddIcons(Result, ASnapshot.SavedUtc, ASnapshot.Icons);
+    if ASnapshot.IsPreviousAvailable then
     begin
-      lItem := TJSONObject.Create;
-      lItems.AddElement(lItem);
-      lItem.AddPair(scJsonParsingName, lIcon.ParsingName);
-      lItem.AddPair(scJsonDisplayName, lIcon.DisplayName);
-      lItem.AddPair(scJsonX, TJSONNumber.Create(lIcon.Position.X));
-      lItem.AddPair(scJsonY, TJSONNumber.Create(lIcon.Position.Y));
+      lPrevious := TJSONObject.Create;
+      Result.AddPair(scJsonPrevious, lPrevious);
+      AddIcons(lPrevious, ASnapshot.PreviousUtc, ASnapshot.PreviousIcons);
     end;
   except
     FreeAndNil(Result);
     raise;
   end;
+end;
+
+{ TLayoutSnapshot }
+
+function TLayoutSnapshot.IsPreviousAvailable: Boolean;
+begin
+  Result := Length(PreviousIcons) > 0;
 end;
 
 { TLayoutStore }
@@ -314,11 +369,80 @@ procedure TLayoutStore.StoreLayout(const AKey, ADescription: string; const AIcon
 var
   lSnapshot: TLayoutSnapshot;
 begin
+  // Een vorige versie die er al is, blijft staan.
+  if not FLayouts.TryGetValue(AKey, lSnapshot) then
+  begin
+    lSnapshot := Default(TLayoutSnapshot);
+  end;
   lSnapshot.Key := AKey;
   lSnapshot.Description := ADescription;
   lSnapshot.SavedUtc := TTimeZone.Local.ToUniversalTime(Now);
   lSnapshot.Icons := Copy(AIcons);
   FLayouts.AddOrSetValue(AKey, lSnapshot);
+end;
+
+procedure TLayoutStore.StorePrevious(const AKey: string; const AIcons: TArray<TDesktopIcon>;
+  const ASavedUtc: TDateTime);
+var
+  lSnapshot: TLayoutSnapshot;
+begin
+  if not FLayouts.TryGetValue(AKey, lSnapshot) then
+    exit;
+  lSnapshot.PreviousIcons := Copy(AIcons);
+  lSnapshot.PreviousUtc := ASavedUtc;
+  FLayouts.AddOrSetValue(AKey, lSnapshot);
+end;
+
+function TLayoutStore.SwapPrevious(const AKey: string): Boolean;
+var
+  lOld: TLayoutSnapshot;
+  lNew: TLayoutSnapshot;
+begin
+  Result := FLayouts.TryGetValue(AKey, lOld) and lOld.IsPreviousAvailable;
+  if not Result then
+    exit;
+  lNew := lOld;
+  lNew.Icons := lOld.PreviousIcons;
+  lNew.SavedUtc := lOld.PreviousUtc;
+  lNew.PreviousIcons := lOld.Icons;
+  lNew.PreviousUtc := lOld.SavedUtc;
+  FLayouts.AddOrSetValue(AKey, lNew);
+end;
+
+class function TLayoutStore.IsReplacementRisky(const AOld, ANew: TArray<TDesktopIcon>;
+  const AIsUnconfirmed: Boolean): Boolean;
+var
+  lNew: TDictionary<string, TPoint>;
+  lIcon: TDesktopIcon;
+  lPosition: TPoint;
+  lMoved: Integer;
+  lMissing: Integer;
+begin
+  lMoved := 0;
+  lMissing := 0;
+  lNew := nil;
+  try
+    lNew := TDictionary<string, TPoint>.Create(TIStringComparer.Ordinal);
+    for lIcon in ANew do
+    begin
+      lNew.AddOrSetValue(lIcon.ParsingName, lIcon.Position);
+    end;
+    for lIcon in AOld do
+    begin
+      if not lNew.TryGetValue(lIcon.ParsingName, lPosition) then
+      begin
+        Inc(lMissing);
+      end
+      else if lPosition <> lIcon.Position then
+      begin
+        Inc(lMoved);
+      end;
+    end;
+  finally
+    FreeAndNil(lNew);
+  end;
+  Result := (AIsUnconfirmed and (lMoved > 0))
+    or ((lMissing >= cMinMissingIcons) and (lMissing * 2 >= Length(AOld)));
 end;
 
 procedure TLayoutStore.DeleteLayout(const AKey: string);

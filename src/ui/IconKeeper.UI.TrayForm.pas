@@ -63,6 +63,7 @@ type
     procedure HandleSaveNow(Sender: TObject);
     procedure HandleRestoreNow(Sender: TObject);
     procedure HandleLayoutRestore(Sender: TObject);
+    procedure HandlePreviousRestore(Sender: TObject);
     procedure HandleLayoutDelete(Sender: TObject);
     procedure HandlePauseToggle(Sender: TObject);
     procedure HandleSettings(Sender: TObject);
@@ -149,6 +150,7 @@ resourcestring
   rsMenuLayouts = 'Opgeslagen indelingen';
   rsMenuNoLayouts = '(geen)';
   rsMenuRestore = 'Herstellen';
+  rsMenuRestorePrevious = 'Vorige versie herstellen (%s)';
   rsMenuDelete = 'Verwijderen';
   rsMenuWatching = 'Automatisch bewaken';
   rsMenuSettings = 'Instellingen...';
@@ -431,6 +433,13 @@ begin
     lItem := AddMenuItem(lLayoutItem, _(rsMenuRestore), HandleLayoutRestore);
     lItem.Tag := i;
     lItem.Enabled := lIsCurrent;
+    if lLayouts[i].IsPreviousAvailable then
+    begin
+      lItem := AddMenuItem(lLayoutItem, Format(_(rsMenuRestorePrevious), [FormatLocalTime(lLayouts[i].PreviousUtc)]),
+        HandlePreviousRestore);
+      lItem.Tag := i;
+      lItem.Enabled := lIsCurrent;
+    end;
     lItem := AddMenuItem(lLayoutItem, _(rsMenuDelete), HandleLayoutDelete);
     lItem.Tag := i;
   end;
@@ -562,6 +571,19 @@ begin
   if SameStr(FMenuKeys[lIndex], FEngine.CurrentLayoutKey) then
   begin
     FEngine.RestoreNow;
+  end;
+end;
+
+procedure TTrayForm.HandlePreviousRestore(Sender: TObject);
+var
+  lIndex: Integer;
+begin
+  lIndex := (Sender as TMenuItem).Tag;
+  if (lIndex < 0) or (lIndex > High(FMenuKeys)) then
+    exit;
+  if SameStr(FMenuKeys[lIndex], FEngine.CurrentLayoutKey) then
+  begin
+    FEngine.RestorePrevious;
   end;
 end;
 

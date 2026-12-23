@@ -2,7 +2,7 @@
 
 - **Auto arrange.** When "Auto arrange icons" is on (right-click the desktop > View), Explorer decides
   the order itself and ignores positions. The tool then restores nothing and shows a balloon
-  notification. Saving goes on.
+  notification. Saving goes on; the last layout from before stays available as the previous version.
 - **Align icons to grid.** When this is on, Explorer puts every icon on the nearest grid cell. Within
   the same configuration that is no problem: the saved positions were already on that grid. If the
   grid size changes (for example through a different icon size), icons can jump one cell. The check
@@ -13,7 +13,8 @@
   default). A different DPI, a display on the other side or a different main display gives a new
   configuration, which starts with the layout Explorer makes at that moment.
 - **No restore at startup.** When the tool starts (for example at sign-in) it restores nothing: what is
-  on screen is what the user last saw. After a short settle delay it starts watching.
+  on screen is what the user last saw. After a short settle delay it starts watching. A stored
+  layout that differs stays available as the previous version.
 - **Explorer restart.** After a restart the desktop may not be fully loaded when the settle delay is
   over. Missing items are skipped; the check tries again if needed. An empty view is never saved as a
   layout.

@@ -33,6 +33,18 @@ type
     procedure Save_AfterLockedLoad_MergesFile;
     [Test]
     procedure Save_WhileStillLocked_LeavesFileAlone;
+    [Test]
+    procedure Previous_SurvivesOrdinarySaveAndReload;
+    [Test]
+    procedure SwapPrevious_TwiceIsUndone;
+    [Test]
+    procedure SwapPrevious_WithoutPrevious_Fails;
+    [Test]
+    procedure IsReplacementRisky_MovedOnlyWhenUnconfirmed;
+    [Test]
+    procedure IsReplacementRisky_AddedOrFewRemoved_IsNot;
+    [Test]
+    procedure IsReplacementRisky_HalfMissing_Is;
   end;
 
 implementation
@@ -56,6 +68,19 @@ begin
   Result[0].ParsingName := 'a';
   Result[0].DisplayName := 'a';
   Result[0].Position := Point(AX, 20);
+end;
+
+function CreateMany(const ACount: Integer): TArray<TDesktopIcon>;
+var
+  i: Integer;
+begin
+  SetLength(Result, ACount);
+  for i := 0 to High(Result) do
+  begin
+    Result[i].ParsingName := IntToStr(i);
+    Result[i].DisplayName := Result[i].ParsingName;
+    Result[i].Position := Point(i, i);
+  end;
 end;
 
 procedure TLayoutStoreTests.Setup;
@@ -168,6 +193,63 @@ begin
     FreeAndNil(lLock);
   end;
   Assert.AreEqual(lBefore, TFile.ReadAllText(FFileName));
+end;
+
+procedure TLayoutStoreTests.Previous_SurvivesOrdinarySaveAndReload;
+var
+  lLayout: TLayoutSnapshot;
+begin
+  FStore.StoreLayout(scKeyA, 'A', CreateIcons(1));
+  FStore.StorePrevious(scKeyA, CreateIcons(5), 0);
+  FStore.StoreLayout(scKeyA, 'A', CreateIcons(2));
+  FStore.Save;
+  FStore.Load;
+  Assert.IsTrue(FStore.TryGetLayout(scKeyA, lLayout));
+  Assert.AreEqual(2, lLayout.Icons[0].Position.X);
+  Assert.IsTrue(lLayout.IsPreviousAvailable);
+  Assert.AreEqual(5, lLayout.PreviousIcons[0].Position.X);
+end;
+
+procedure TLayoutStoreTests.SwapPrevious_TwiceIsUndone;
+var
+  lLayout: TLayoutSnapshot;
+begin
+  FStore.StoreLayout(scKeyA, 'A', CreateIcons(1));
+  FStore.StorePrevious(scKeyA, CreateIcons(5), 0);
+  Assert.IsTrue(FStore.SwapPrevious(scKeyA));
+  Assert.IsTrue(FStore.TryGetLayout(scKeyA, lLayout));
+  Assert.AreEqual(5, lLayout.Icons[0].Position.X);
+  Assert.AreEqual(1, lLayout.PreviousIcons[0].Position.X);
+  Assert.IsTrue(FStore.SwapPrevious(scKeyA));
+  Assert.IsTrue(FStore.TryGetLayout(scKeyA, lLayout));
+  Assert.AreEqual(1, lLayout.Icons[0].Position.X);
+end;
+
+procedure TLayoutStoreTests.SwapPrevious_WithoutPrevious_Fails;
+begin
+  FStore.StoreLayout(scKeyA, 'A', CreateIcons(1));
+  Assert.IsFalse(FStore.SwapPrevious(scKeyA));
+  Assert.IsFalse(FStore.SwapPrevious(scKeyB));
+end;
+
+procedure TLayoutStoreTests.IsReplacementRisky_MovedOnlyWhenUnconfirmed;
+begin
+  Assert.IsTrue(TLayoutStore.IsReplacementRisky(CreateIcons(1), CreateIcons(2), True));
+  Assert.IsFalse(TLayoutStore.IsReplacementRisky(CreateIcons(1), CreateIcons(2), False));
+  Assert.IsFalse(TLayoutStore.IsReplacementRisky(CreateIcons(1), CreateIcons(1), True));
+end;
+
+procedure TLayoutStoreTests.IsReplacementRisky_AddedOrFewRemoved_IsNot;
+begin
+  Assert.IsFalse(TLayoutStore.IsReplacementRisky(CreateMany(6), CreateMany(8), True));
+  Assert.IsFalse(TLayoutStore.IsReplacementRisky(CreateMany(8), CreateMany(6), True));
+  // Eén van de twee iconen verwijderen is gewoon gebruik.
+  Assert.IsFalse(TLayoutStore.IsReplacementRisky(CreateMany(2), CreateMany(1), False));
+end;
+
+procedure TLayoutStoreTests.IsReplacementRisky_HalfMissing_Is;
+begin
+  Assert.IsTrue(TLayoutStore.IsReplacementRisky(CreateMany(8), CreateMany(4), False));
 end;
 
 initialization

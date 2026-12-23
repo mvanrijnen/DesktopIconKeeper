@@ -16,6 +16,15 @@ current snapshot is always ready:
    Explorer restart (`TaskbarCreated`) start step 3 at once. The timer remains the safety net.
    Nothing is saved while the session is locked or disconnected.
 
+## Previous version
+
+Sometimes a stored layout is replaced although it was not restored first: at startup, after turning **Watch
+automatically** back on, when "Auto arrange icons" is on, and after a restore that stayed incomplete. If icons have
+moved compared to the stored layout, that layout is then kept as the previous version of the configuration. The same
+happens when at least half of the stored icons (and at least 3) are gone at once. Ordinary saves, such as after moving an icon
+yourself, leave the previous version alone. **Saved layouts** > **Restore previous version** swaps the two
+versions, so choosing it again undoes it.
+
 ## Shifted displays
 
 If a display is placed slightly differently than when the layout was saved (for example dragged
@@ -76,7 +85,7 @@ Everything is stored per user in `%APPDATA%\DesktopIconKeeper\`, also for the po
 
 | File | Contents |
 |---|---|
-| `layouts.json` | per configuration key: `savedUtc`, `description`, `items` (`parsingName`, `displayName`, `x`, `y`) |
+| `layouts.json` | per configuration key: `savedUtc`, `description`, `items` (`parsingName`, `displayName`, `x`, `y`) and, if there is one, the `previous` version (`savedUtc`, `items`) |
 | `settings.json` | file `version`, interval, settle delay, verify delay, max. attempts, shifted display margin, converting a similar layout (`scaledRestore`), language, theme, balloons, logging, paused, update check (`checkForUpdates`, `lastUpdateCheck`, `announcedVersion`) |
 | `DesktopIconKeeper.log` | text log; renamed to `DesktopIconKeeper.1.log` at ~1 MB |
 

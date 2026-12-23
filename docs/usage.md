@@ -17,8 +17,8 @@ Right-click the icon:
 |---|---|
 | **Save now (current configuration)** (Nu opslaan) | Saves the current layout at once, without waiting for the timer. |
 | **Restore now (current configuration)** (Nu herstellen) | Restores the saved layout of the current configuration. Useful if icons moved anyway. |
-| **Saved layouts** (Opgeslagen indelingen) | Per saved configuration (with a description of the monitors): **Restore** or **Delete**. The layout that applies now is checked. |
-| **Watch automatically** (Automatisch bewaken) | Checked (default): the tool saves and restores by itself. Click it to clear the check mark; then nothing is saved or restored, also after a restart of the tool, until you turn it on again. Useful when you rearrange icons and want to keep the old layout. |
+| **Saved layouts** (Opgeslagen indelingen) | Per saved configuration (with a description of the monitors): **Restore**, **Restore previous version** (Vorige versie herstellen; only when there is one, see [How it works](how-it-works.md#previous-version)) or **Delete**. The layout that applies now is checked. |
+| **Watch automatically** (Automatisch bewaken) | Checked (default): the tool saves and restores by itself. Click it to clear the check mark; then nothing is saved or restored, also after a restart of the tool, until you turn it on again. Useful when you rearrange icons and want to keep the old layout. When you turn it on again, the current layout is saved; the old one stays available as **Restore previous version**. |
 | **Settings...** (Instellingen...) | Opens the settings window (see below). |
 | **Start with Windows** (Starten met Windows) | Starts the tool when you sign in (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run`). |
 | **Open log file** (Logbestand openen) | Opens the log in the default text editor (only when logging is on). |
@@ -60,4 +60,5 @@ settings; **Check for updates...** keeps working. What is sent to GitHub is desc
 - **After a reinstall or on a new PC** you can take `%APPDATA%\DesktopIconKeeper\layouts.json` along.
   It only works for the same monitor setup.
 - **Nothing is restored at startup:** what is on screen then is what you last saw.
+  If Explorer moved icons, use **Saved layouts** > **Restore previous version**.
 - If something does not work as expected, check the [known limitations](limitations.md) first.

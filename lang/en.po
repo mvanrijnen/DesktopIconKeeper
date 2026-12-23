@@ -117,6 +117,10 @@ msgstr "The Explorer desktop view was not found."
 msgid "De downloadpagina openen? Er wordt niets automatisch gedownload of geïnstalleerd."
 msgstr "Open the download page? Nothing is downloaded or installed automatically."
 
+#: IconKeeper.Core.Engine
+msgid "De vervangen indeling is bewaard als vorige versie (%d iconen)."
+msgstr "The replaced layout was kept as the previous version (%d icons)."
+
 #: IconKeeper.UI.TrayForm
 msgid "DesktopIconKeeper"
 msgstr "DesktopIconKeeper"
@@ -433,6 +437,18 @@ msgstr "Update check: latest %s, this %s"
 msgid "Verwijderen"
 msgstr "Delete"
 
+#: IconKeeper.Core.Engine
+msgid "Vorige versie herstellen"
+msgstr "Restore previous version"
+
+#: IconKeeper.UI.TrayForm
+msgid "Vorige versie herstellen (%s)"
+msgstr "Restore previous version (%s)"
+
+#: IconKeeper.Core.Engine
+msgid "Vorige versie van de indeling gekozen (%d iconen); de andere is nu de vorige versie."
+msgstr "Previous version of the layout chosen (%d icons); the other one is now the previous version."
+
 #: IconKeeper.UI.TrayForm
 msgid "WM_DISPLAYCHANGE"
 msgstr "WM_DISPLAYCHANGE"
@@ -442,5 +458,5 @@ msgid "WM_DPICHANGED"
 msgstr "WM_DPICHANGED"
 
 #: IconKeeper.Core.Engine
-msgid "Zet \"Automatisch schikken\" uit (rechtsklik op het bureaublad > Beeld) om indelingen te kunnen herstellen."
-msgstr "Turn off \"Auto arrange icons\" (right-click the desktop > View) so layouts can be restored."
+msgid "Zet \"Automatisch schikken\" uit (rechtsklik op het bureaublad > Beeld) om indelingen te kunnen herstellen. Kies daarna zo nodig Opgeslagen indelingen > Vorige versie herstellen."
+msgstr "Turn off \"Auto arrange icons\" (right-click the desktop > View) so layouts can be restored. Then, if needed, choose Saved layouts > Restore previous version."
