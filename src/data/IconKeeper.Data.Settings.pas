@@ -98,7 +98,10 @@ uses
   mvr.Core.Lang;
 
 const
+  // Bestanden zonder versie komen van een build die ontbrekende sleutels als 0 of False las en zo opsloeg.
+  cFileVersion = 1;
   cJsonIndent = 2;
+  scJsonVersion = 'version';
   scJsonDetectionInterval = 'detectionIntervalMs';
   scJsonSettleDelay = 'settleDelayMs';
   scJsonVerifyDelay = 'verifyDelayMs';
@@ -117,6 +120,38 @@ const
 
 resourcestring
   rsInvalidSettings = 'Instellingenbestand %s is geen geldig JSON-object.';
+
+{ TryGetValue zet zijn uitvoer op Default(T) als de sleutel ontbreekt of ongeldig is. Deze procedures laten AValue
+  dan ongemoeid, zodat de standaardwaarde blijft staan. }
+procedure ReadValue(const ARoot: TJSONObject; const AName: string; var AValue: Integer); overload;
+var
+  lValue: Integer;
+begin
+  if ARoot.TryGetValue<Integer>(AName, lValue) then
+  begin
+    AValue := lValue;
+  end;
+end;
+
+procedure ReadValue(const ARoot: TJSONObject; const AName: string; var AValue: Boolean); overload;
+var
+  lValue: Boolean;
+begin
+  if ARoot.TryGetValue<Boolean>(AName, lValue) then
+  begin
+    AValue := lValue;
+  end;
+end;
+
+procedure ReadValue(const ARoot: TJSONObject; const AName: string; var AValue: string); overload;
+var
+  lValue: string;
+begin
+  if ARoot.TryGetValue<string>(AName, lValue) then
+  begin
+    AValue := lValue;
+  end;
+end;
 
 constructor TAppSettings.Create(const AFileName: string);
 begin
@@ -156,6 +191,7 @@ procedure TAppSettings.Load;
 var
   lValue: TJSONValue;
   lRoot: TJSONObject;
+  lVersion: Integer;
 begin
   ApplyDefaults;
   // Een save die tussen schrijven en hernoemen werd onderbroken: neem het .tmp-bestand over.
@@ -168,20 +204,27 @@ begin
     if not (lValue is TJSONObject) then
       raise EAppSettings.CreateFmt(_(rsInvalidSettings), [FFileName]);
     lRoot := TJSONObject(lValue);
-    lRoot.TryGetValue<Integer>(scJsonDetectionInterval, FDetectionIntervalMs);
-    lRoot.TryGetValue<Integer>(scJsonSettleDelay, FSettleDelayMs);
-    lRoot.TryGetValue<Integer>(scJsonVerifyDelay, FVerifyDelayMs);
-    lRoot.TryGetValue<Integer>(scJsonMaxRestoreAttempts, FMaxRestoreAttempts);
-    lRoot.TryGetValue<Integer>(scJsonShiftMargin, FShiftMarginPx);
-    lRoot.TryGetValue<Boolean>(scJsonScaledRestore, FScaledRestore);
-    lRoot.TryGetValue<string>(scJsonLanguage, FLanguage);
-    lRoot.TryGetValue<string>(scJsonTheme, FTheme);
-    lRoot.TryGetValue<Boolean>(scJsonBalloons, FBalloonsEnabled);
-    lRoot.TryGetValue<Boolean>(scJsonLogging, FLoggingEnabled);
-    lRoot.TryGetValue<Boolean>(scJsonPaused, FPaused);
-    lRoot.TryGetValue<Boolean>(scJsonCheckForUpdates, FCheckForUpdates);
-    lRoot.TryGetValue<string>(scJsonLastUpdateCheck, FLastUpdateCheck);
-    lRoot.TryGetValue<string>(scJsonAnnouncedVersion, FAnnouncedVersion);
+    ReadValue(lRoot, scJsonDetectionInterval, FDetectionIntervalMs);
+    ReadValue(lRoot, scJsonSettleDelay, FSettleDelayMs);
+    ReadValue(lRoot, scJsonVerifyDelay, FVerifyDelayMs);
+    ReadValue(lRoot, scJsonMaxRestoreAttempts, FMaxRestoreAttempts);
+    ReadValue(lRoot, scJsonShiftMargin, FShiftMarginPx);
+    ReadValue(lRoot, scJsonScaledRestore, FScaledRestore);
+    ReadValue(lRoot, scJsonLanguage, FLanguage);
+    ReadValue(lRoot, scJsonTheme, FTheme);
+    ReadValue(lRoot, scJsonBalloons, FBalloonsEnabled);
+    ReadValue(lRoot, scJsonLogging, FLoggingEnabled);
+    ReadValue(lRoot, scJsonPaused, FPaused);
+    ReadValue(lRoot, scJsonCheckForUpdates, FCheckForUpdates);
+    ReadValue(lRoot, scJsonLastUpdateCheck, FLastUpdateCheck);
+    ReadValue(lRoot, scJsonAnnouncedVersion, FAnnouncedVersion);
+    lVersion := 0;
+    ReadValue(lRoot, scJsonVersion, lVersion);
+    if lVersion < cFileVersion then
+    begin
+      // Eenmalig: bij een update kan dit ten onrechte als uit zijn opgeslagen.
+      FScaledRestore := True;
+    end;
   finally
     FreeAndNil(lValue);
   end;
@@ -196,6 +239,7 @@ begin
   lRoot := nil;
   try
     lRoot := TJSONObject.Create;
+    lRoot.AddPair(scJsonVersion, TJSONNumber.Create(cFileVersion));
     lRoot.AddPair(scJsonDetectionInterval, TJSONNumber.Create(FDetectionIntervalMs));
     lRoot.AddPair(scJsonSettleDelay, TJSONNumber.Create(FSettleDelayMs));
     lRoot.AddPair(scJsonVerifyDelay, TJSONNumber.Create(FVerifyDelayMs));
