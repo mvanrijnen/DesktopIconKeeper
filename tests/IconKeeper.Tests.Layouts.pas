@@ -189,10 +189,13 @@ begin
     Assert.WillRaiseAny(FStore.Load);
     FStore.StoreLayout(scKeyC, 'C', CreateIcons(3));
     Assert.WillRaiseAny(FStore.Save);
+    Assert.IsTrue(FStore.IsSavePending, 'na een mislukte save');
   finally
     FreeAndNil(lLock);
   end;
   Assert.AreEqual(lBefore, TFile.ReadAllText(FFileName));
+  FStore.Save;
+  Assert.IsFalse(FStore.IsSavePending, 'na een geslaagde save');
 end;
 
 procedure TLayoutStoreTests.Previous_SurvivesOrdinarySaveAndReload;

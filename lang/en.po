@@ -29,6 +29,10 @@ msgstr "%d icons saved for %s."
 msgid "%d verplaatst, %d nieuw, %d weg"
 msgstr "%d moved, %d new, %d gone"
 
+#: IconKeeper.Core.Engine
+msgid "%s is mislukt"
+msgstr "%s failed"
+
 #: IconKeeper.UI.SettingsForm
 msgid "%s moet een geheel getal tussen %d en %d zijn."
 msgstr "%s must be a whole number between %d and %d."
@@ -116,6 +120,10 @@ msgstr "The Explorer desktop view was not found."
 #: IconKeeper.UI.TrayForm
 msgid "De downloadpagina openen? Er wordt niets automatisch gedownload of geïnstalleerd."
 msgstr "Open the download page? Nothing is downloaded or installed automatically."
+
+#: IconKeeper.Core.Engine
+msgid "De eerder mislukte save van de indelingen is alsnog gelukt."
+msgstr "The save of the layouts that failed earlier has now succeeded."
 
 #: IconKeeper.Core.Engine
 msgid "De vervangen indeling is bewaard als vorige versie (%d iconen)."

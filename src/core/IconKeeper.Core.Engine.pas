@@ -110,8 +110,9 @@ type
     procedure RefreshCellSize;
     procedure LogMatch(const ALayout: TLayoutSnapshot; const AMatch: TLayoutMatch);
     procedure HandleTimer(Sender: TObject);
-    procedure RunGuarded(const AContext: string; const AAction: TProc);
+    procedure RunGuarded(const AContext: string; const AAction: TProc; const AIsInteractive: Boolean = False);
     procedure ProcessTick;
+    procedure RetrySave;
     procedure ProcessPendingChange;
     procedure HandleConfigurationChange(const AReason: string);
     function UpdateConfiguration: Boolean;
@@ -214,6 +215,7 @@ resourcestring
   rsLogSaved = 'Indeling opgeslagen (%s): %d iconen; %s.';
   rsLogPreviousKept = 'De vervangen indeling is bewaard als vorige versie (%d iconen).';
   rsLogPreviousSwapped = 'Vorige versie van de indeling gekozen (%d iconen); de andere is nu de vorige versie.';
+  rsLogSaveRetried = 'De eerder mislukte save van de indelingen is alsnog gelukt.';
   rsLogDeleted = 'Indeling verwijderd: %s  [%s]';
   rsLogSuspended = 'Sessie inactief (%s); opslaan gepauzeerd.';
   rsLogPaused = 'Automatische detectie gepauzeerd.';
@@ -242,6 +244,7 @@ resourcestring
   rsNotifyRestoredText = 'Indeling voor %s teruggezet (%d icoon/iconen).';
   rsNotifyPartialTitle = 'Herstel onvolledig';
   rsNotifyPartialText = 'Na %d poging(en) staan nog %d icoon/iconen anders dan opgeslagen.';
+  rsNotifyFailedTitle = '%s is mislukt';
   rsNotifySavedTitle = 'Indeling opgeslagen';
   rsNotifySavedText = '%d iconen opgeslagen voor %s.';
   rsNotifyNoIconsTitle = 'Niets opgeslagen';
@@ -564,7 +567,8 @@ begin
   RunGuarded(_(rsContextTick), ProcessTick);
 end;
 
-procedure TDetectionEngine.RunGuarded(const AContext: string; const AAction: TProc);
+procedure TDetectionEngine.RunGuarded(const AContext: string; const AAction: TProc;
+  const AIsInteractive: Boolean);
 begin
   // Herintreden (timer of menu tijdens een COM-aanroep naar Explorer) wordt overgeslagen.
   if FIsBusy then
@@ -579,6 +583,11 @@ begin
       on E: Exception do
       begin
         LogError(AContext, E);
+        if AIsInteractive then
+        begin
+          // De gebruiker klikte zelf en verwacht een uitkomst.
+          DoNotify(TNotifyKind.Warning, Format(_(rsNotifyFailedTitle), [AContext]), E.Message);
+        end;
         Inc(FConsecutiveErrors);
         if FState <> TEngineState.Monitoring then
         begin
@@ -637,6 +646,7 @@ begin
         begin
           CaptureIfChanged;
         end;
+        RetrySave;
       end;
     TEngineState.Settling:
       begin
@@ -660,6 +670,16 @@ begin
         end;
       end;
   end;
+end;
+
+procedure TDetectionEngine.RetrySave;
+begin
+  // Na een mislukte save is het geheugen al bij, dus CaptureIfChanged ziet geen verschil meer. Een nieuwe fout komt
+  // via RunGuarded in het log (dezelfde fout maar één keer).
+  if not FStore.IsSavePending then
+    exit;
+  FStore.Save;
+  FLog.Info(_(rsLogSaveRetried));
 end;
 
 function TDetectionEngine.UpdateConfiguration: Boolean;
@@ -901,7 +921,7 @@ end;
 
 procedure TDetectionEngine.SaveNow;
 begin
-  RunGuarded(_(rsContextSave), ExecuteSaveNow);
+  RunGuarded(_(rsContextSave), ExecuteSaveNow, True);
 end;
 
 procedure TDetectionEngine.ExecuteSaveNow;
@@ -925,7 +945,7 @@ end;
 
 procedure TDetectionEngine.RestoreNow;
 begin
-  RunGuarded(_(rsContextRestore), ExecuteRestoreNow);
+  RunGuarded(_(rsContextRestore), ExecuteRestoreNow, True);
 end;
 
 procedure TDetectionEngine.ExecuteRestoreNow;
@@ -948,7 +968,7 @@ end;
 
 procedure TDetectionEngine.RestorePrevious;
 begin
-  RunGuarded(_(rsContextRestorePrevious), ExecuteRestorePrevious);
+  RunGuarded(_(rsContextRestorePrevious), ExecuteRestorePrevious, True);
 end;
 
 procedure TDetectionEngine.ExecuteRestorePrevious;

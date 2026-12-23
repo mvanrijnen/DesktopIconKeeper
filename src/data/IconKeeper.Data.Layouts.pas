@@ -54,6 +54,7 @@ type
     FLayouts: TDictionary<string, TLayoutSnapshot>;
     /// <summary>Het bestand bestaat, maar was niet te openen: eerst alsnog lezen, dan pas overschrijven.</summary>
     FIsReadPending: Boolean;
+    FIsSavePending: Boolean;
     function TryParse(const AText: string): Boolean;
     procedure ReadFile;
   public
@@ -83,6 +84,8 @@ type
     procedure DeleteLayout(const AKey: string);
     /// <summary>Alle indelingen, nieuwste eerst.</summary>
     function GetLayouts: TArray<TLayoutSnapshot>;
+    /// <summary>True als er wijzigingen in het geheugen staan die nog niet (met succes) zijn weggeschreven.</summary>
+    property IsSavePending: Boolean read FIsSavePending;
     /// <summary>Volledig pad van layouts.json.</summary>
     property FileName: string read FFileName;
   end;
@@ -317,7 +320,8 @@ end;
 procedure TLayoutStore.Load;
 begin
   FLayouts.Clear;
-  // Een save die tussen schrijven en hernoemen werd onderbroken: neem het .tmp-bestand over.
+  FIsSavePending := False;
+  // Ruimt een onderbroken save op; een .tmp van een oudere versie wordt overgenomen als het bestand zelf ontbreekt.
   TAtomicFile.RecoverInterruptedSave(FFileName);
   ReadFile;
 end;
@@ -350,6 +354,7 @@ begin
       lLayouts.AddPair(lSnapshot.Key, BuildSnapshotJson(lSnapshot));
     end;
     TAtomicFile.WriteText(FFileName, lRoot.Format(cJsonIndent), True);
+    FIsSavePending := False;
   finally
     FreeAndNil(lRoot);
   end;
@@ -379,6 +384,7 @@ begin
   lSnapshot.SavedUtc := TTimeZone.Local.ToUniversalTime(Now);
   lSnapshot.Icons := Copy(AIcons);
   FLayouts.AddOrSetValue(AKey, lSnapshot);
+  FIsSavePending := True;
 end;
 
 procedure TLayoutStore.StorePrevious(const AKey: string; const AIcons: TArray<TDesktopIcon>;
@@ -391,6 +397,7 @@ begin
   lSnapshot.PreviousIcons := Copy(AIcons);
   lSnapshot.PreviousUtc := ASavedUtc;
   FLayouts.AddOrSetValue(AKey, lSnapshot);
+  FIsSavePending := True;
 end;
 
 function TLayoutStore.SwapPrevious(const AKey: string): Boolean;
@@ -407,6 +414,7 @@ begin
   lNew.PreviousIcons := lOld.Icons;
   lNew.PreviousUtc := lOld.SavedUtc;
   FLayouts.AddOrSetValue(AKey, lNew);
+  FIsSavePending := True;
 end;
 
 class function TLayoutStore.IsReplacementRisky(const AOld, ANew: TArray<TDesktopIcon>;
@@ -448,6 +456,7 @@ end;
 procedure TLayoutStore.DeleteLayout(const AKey: string);
 begin
   FLayouts.Remove(AKey);
+  FIsSavePending := True;
 end;
 
 function TLayoutStore.GetLayouts: TArray<TLayoutSnapshot>;
