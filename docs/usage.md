@@ -39,7 +39,7 @@ Right-click the icon:
 | New configuration: convert a similar layout | on | | For a configuration without a layout of its own (also not within the margin), convert the layout of the most similar configuration with the same number of displays. See [How it works](how-it-works.md#new-configurations). |
 | Theme | System | System, Light, Dark | Light or dark settings window, menu and message boxes. *System* follows the Windows app mode (Settings > Personalization > Colors), also when you change it while the tool runs. Takes effect at once. |
 | Show balloon notifications | on | | A notification on a restore, a failed attempt or "Auto arrange". |
-| Keep a log file | off | | Writes `DesktopIconKeeper.log` in `%APPDATA%\DesktopIconKeeper\`. Turn this on when you want to report a problem. |
+| Keep a log file | on | | Writes `DesktopIconKeeper.log` in `%APPDATA%\DesktopIconKeeper\`. Useful when you want to report a problem. |
 | Check daily for a new version | on | | Asks GitHub once a day whether a newer version exists. See [Update check](#update-check). |
 
 ## Update check

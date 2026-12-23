@@ -89,9 +89,10 @@ Everything is stored per user in `%APPDATA%\DesktopIconKeeper\`, also for the po
 | `settings.json` | file `version`, interval, settle delay, verify delay, max. attempts, shifted display margin, converting a similar layout (`scaledRestore`), language, theme, balloons, logging, paused, update check (`checkForUpdates`, `lastUpdateCheck`, `announcedVersion`) |
 | `DesktopIconKeeper.log` | text log; renamed to `DesktopIconKeeper.1.log` at ~1 MB |
 
-The JSON files are written atomically: first a `.tmp` file, then `MoveFileEx` with
-`MOVEFILE_REPLACE_EXISTING`. When a save was interrupted between the two steps (only the `.tmp` is left),
-the next start takes the `.tmp` over; when both exist the `.tmp` is an unfinished write and is deleted.
+The JSON files are written atomically: first a `.part` file, then `MoveFileEx` with
+`MOVEFILE_REPLACE_EXISTING`. When a save was interrupted between the two steps, the file itself is still the last
+complete version and the next start deletes the `.part`. When `layouts.json` cannot be written, the save is
+retried on every check while the tool is running.
 Times in `layouts.json` are UTC.
 
 Every save of `layouts.json` keeps the previous version as `layouts.json.bak`. If `layouts.json` is invalid at

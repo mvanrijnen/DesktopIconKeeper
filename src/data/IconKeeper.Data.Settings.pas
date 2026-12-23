@@ -198,7 +198,7 @@ var
   lVersion: Integer;
 begin
   ApplyDefaults;
-  // Een save die tussen schrijven en hernoemen werd onderbroken: neem het .tmp-bestand over.
+  // Ruimt een onderbroken save op; een .tmp van een oudere versie wordt overgenomen als het bestand zelf ontbreekt.
   TAtomicFile.RecoverInterruptedSave(FFileName);
   FIsUnread := FileExists(FFileName);
   if not FIsUnread then
